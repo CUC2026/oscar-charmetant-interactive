@@ -226,6 +226,11 @@ html.locked,html.locked body{overflow:hidden;overscroll-behavior:none}
 #contact .upd{transition:opacity .3s;width:fit-content;max-width:100%}
 @media (min-width:900px){#contact .upd{max-width:calc(100vw - 2 * var(--gut) - 300px)}} /* the credits wrap before the trip ticket in the corner */.cl-busy #contact .upd{opacity:0;pointer-events:none} /* the small print steps aside while the cliff controls are up */
 @media (max-width:899px){.overview{-webkit-mask-image:linear-gradient(#000 calc(100% - 28px),transparent);mask-image:linear-gradient(#000 calc(100% - 28px),transparent);padding-bottom:20px}}
+#boostfx{position:fixed;inset:-6%;z-index:3;pointer-events:none;opacity:0;
+  background:repeating-conic-gradient(from 0deg at 50% 52%,rgba(255,255,255,0) 0deg 2.6deg,rgba(255,244,230,.55) 2.6deg 2.9deg,rgba(255,255,255,0) 2.9deg 7deg);
+  -webkit-mask-image:radial-gradient(ellipse 62% 58% at 50% 52%,transparent 52%,#000 100%);mask-image:radial-gradient(ellipse 62% 58% at 50% 52%,transparent 52%,#000 100%)}
+#boostfx::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 70% 65% at 50% 52%,transparent 55%,rgba(10,4,24,.55) 100%)}
+.flat #boostfx,.in-work #boostfx{display:none}
 .runbar{position:fixed;z-index:4;left:50%;bottom:calc(7svh + env(safe-area-inset-bottom) + 70px);width:min(260px,70vw);height:8px;border-radius:999px;background:rgba(0,0,0,.6);box-shadow:0 0 0 1px rgba(255,255,255,.3);transform:translate(-50%,8px);opacity:0;transition:opacity .4s ease,transform .4s ease;pointer-events:none}
 .runbar.in{opacity:1;transform:translate(-50%,0)}
 .runbar::before{content:"";position:absolute;right:0;top:0;bottom:0;width:24%;border-radius:0 999px 999px 0;background:linear-gradient(90deg,rgba(255,255,255,.15),#fff)}

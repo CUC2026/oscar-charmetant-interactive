@@ -4,6 +4,7 @@ import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
+import { AfterimagePass } from 'three/examples/jsm/postprocessing/AfterimagePass.js';
 import { R, pose, COLOR, OFF, OPEN, STOPS, RIVER_S, STRIPE_W, STRIPE_H, clamp, lerp, smooth, smoother, near, rand, routeDist, ribbonGeo, revealTo, stadiumShape } from './route.js';
 import { makeTextures, boardTex, photoPlaceholder, canvasTex } from './tex.js';
 import { makeParticles, makeStreaks, makeTrails } from './fx.js';
@@ -148,6 +149,7 @@ function flatMode(P) {
 function main() {
   const root = document.documentElement;
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const touchUI = matchMedia('(pointer: coarse)').matches;
   const still = !!window.__STILL;
   const canvas = document.getElementById('scene');
   const P = readStops();
@@ -584,6 +586,7 @@ void main(){
   const cam = new THREE.PerspectiveCamera(30, 1, 0.5, 900);
   const composer = new EffectComposer(renderer);
   composer.addPass(new RenderPass(scene, cam));
+  const blur = new AfterimagePass(0); blur.enabled = false; composer.addPass(blur); // motion blur while speeding up
   const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.55, 0.42, 0.86);
   composer.addPass(bloom);
   composer.addPass(new OutputPass());
@@ -1016,6 +1019,7 @@ void main(){
     toast(q >= 1 ? 'Perfect launch' : CL.d >= cliff.runLen ? 'Ran off the edge' : q > 0.55 ? 'Nice jump' : 'Early jump', q >= 1);
     sfx(q >= 1 ? 'beep' : 'pop');
     setMode('fly');
+    if (!CL.boostHinted) { CL.boostHinted = true; setTimeout(() => { if (CL.mode === 'fly') toast(touchUI ? 'Hold to speed up' : 'Hold Space or click to speed up'); }, 1700); }
   }
   function runStep(t, dt) {
     const target = CL.auto ? cliff.runLen - ZONE * 0.5 : Infinity;
@@ -1097,9 +1101,12 @@ void main(){
     cliff.flight.getTangentAt(u, flyT);
     const since = CL.d - CL.jumpD, bonus = CL.lift * 4 * Math.exp(-since / 60);
     // a slower, steady glide up to the first ring, so its caption can be read; full speed once through it
-    const slowK = 0.55 + 0.45 * smooth(clamp((CL.d - (cliff.gates[0].d + 4)) / 30, 0, 1));
-    const vt = (16.5 + clamp(-flyT.y * 2.5, 0, 1) * 7 + bonus) * slowK;
-    CL.v += (vt - CL.v) * (1 - Math.exp(-dt * 0.55));
+    // speed-up: hold Space, hold the mouse button or a finger, or scroll forward
+    const wantB = CL.mode === 'fly' && CL.d > cliff.runLen + 8 && (CL.boostKey || CL.boostPtr || performance.now() < (CL.boostUntil || 0)) ? 1 : 0;
+    CL.boostK = (CL.boostK || 0) + (wantB - (CL.boostK || 0)) * (1 - Math.exp(-dt * (wantB ? 2.4 : 1.6)));
+    const slowK = lerp(0.55 + 0.45 * smooth(clamp((CL.d - (cliff.gates[0].d + 4)) / 30, 0, 1)), 1, CL.boostK * 0.7);
+    const vt = (16.5 + clamp(-flyT.y * 2.5, 0, 1) * 7 + bonus) * slowK * (1 + 0.85 * CL.boostK);
+    CL.v += (vt - CL.v) * (1 - Math.exp(-dt * (0.55 + 1.3 * CL.boostK)));
     CL.d += CL.v * dt;
     if (CL.d >= L - 34 && CL.mode === 'fly') startFade(t);
     const air = smooth(clamp((since - 4) / 24, 0, 1));
@@ -1138,7 +1145,9 @@ void main(){
     const [y, p] = angTo(cliffP.pos, hopUp);
     cliffP.yaw = y; cliffP.pitch = p + Math.cos(t * 0.42) * 0.025 * air;
     cliffP.roll = CL.roll;
-    cliffP.fov = (wide ? 60 : 72) + 7 * clamp((CL.v - 5) / 16, 0, 1) + (CL.mode === 'run' ? 3 * clamp(CL.v / 8, 0, 1) : 0);
+    cliffP.fov = (wide ? 60 : 72) + 7 * clamp((CL.v - 5) / 16, 0, 1) + (CL.mode === 'run' ? 3 * clamp(CL.v / 8, 0, 1) : 0) + 10 * (CL.boostK || 0);
+    const bk = reduce ? 0 : (CL.boostK || 0);
+    if (bk > 0.01) { cliffP.pitch += (Math.sin(t * 37) + Math.sin(t * 23.3)) * 0.0022 * bk; cliffP.yaw += Math.sin(t * 29.7) * 0.0022 * bk; }
   }
   function cliffPose(t) {
     if (CL.mode === 'fly' || CL.mode === 'fade' || CL.mode === 'black' || CL.mode === 'run') flyPose(t); else walkPose(t);
@@ -1157,7 +1166,11 @@ void main(){
     if (CL.mode === 'run') runStep(t, dt);
     else if (CL.mode === 'fly') flyStep(t, dt);
     else if (CL.mode === 'fade') { if (!reduce) flyStep(t, dt); const k = clamp((t - CL.fadeT) / (reduce ? 0.5 : 1.3), 0, 1); setFade(k); if (k >= 1) setMode('black'); }
-    glideSound(CL.mode === 'fly' || CL.mode === 'fade' ? smooth(clamp((CL.v - 2) / 14, 0, 1)) * (CL.mode === 'fade' ? 1 - clamp((t - CL.fadeT) / 1.3, 0, 1) : 1) : 0, Math.abs(CL.roll));
+    glideSound(CL.mode === 'fly' || CL.mode === 'fade' ? Math.min(1, smooth(clamp((CL.v - 2) / 14, 0, 1)) * (1 + 0.35 * (CL.boostK || 0))) * (CL.mode === 'fade' ? 1 - clamp((t - CL.fadeT) / 1.3, 0, 1) : 1) : 0, Math.abs(CL.roll) + 0.8 * (CL.boostK || 0));
+    // speed effects: motion blur and speed lines grow with the boost, and fade out when you let go
+    { const bk = CL.mode === 'fly' || CL.mode === 'fade' ? (CL.boostK || 0) : 0;
+      blur.enabled = !reduce && bk > 0.02; blur.uniforms.damp.value = 0.72 * bk;
+      boostFx.style.opacity = (reduce ? 0.5 : 1) * Math.min(1, bk * 1.1).toFixed(3); if (bk > 0.02 && !reduce) boostFx.style.transform = `scale(${(1.02 + Math.random() * 0.03).toFixed(3)}) rotate(${(Math.random() * 4).toFixed(2)}deg)`; }
     // arriving: the prompt to walk, once
     const here = onCliff() && scrollY >= maxScroll() - 3;
     if (here && !CL.met && CL.mode === 'walk' && CL.c < 0.05) { CL.met = true; placeCliffUi(); showNudge('to walk the cliff', wide ? 0 : Math.round(H - cardR.top + 14), 'side'); placeCliffUi(); }
@@ -1201,6 +1214,7 @@ void main(){
     return { g, col, title: sec ? sec.querySelector('h2').textContent.trim() : '', when: when ? when.textContent.trim() : '', text: sec ? [...sec.querySelectorAll('.copy p')].filter(q => !q.classList.contains('when')).map(q => q.textContent.trim()).join(' ') : '', passed: false };
   });
   let capShown = -1;
+  const boostFx = document.createElement('div'); boostFx.id = 'boostfx'; boostFx.setAttribute('aria-hidden', 'true'); document.body.appendChild(boostFx); // speed lines at the edges
   const ringLayer = document.createElement('div'); ringLayer.id = 'ringcaps'; ringLayer.setAttribute('aria-hidden', 'true'); document.body.appendChild(ringLayer);
   gateInfo.forEach((gi) => {
     const el = document.createElement('div'); el.className = 'goal ringcap'; el.style.setProperty('--c', gi.col); el.style.setProperty('--stem', '34px');
@@ -1328,7 +1342,7 @@ void main(){
   const atBottom = () => scrollY >= maxScroll() - 3;
   addEventListener('wheel', (e) => {
     if (!onCliff() || root.classList.contains('has-modal')) return;
-    if (flying()) { if (e.cancelable) e.preventDefault(); return; }
+    if (flying()) { if (e.cancelable) e.preventDefault(); if (CL.mode === 'fly' && (e.deltaY > 2 || e.deltaX > 2)) CL.boostUntil = performance.now() + 450; return; }
     if (!atBottom()) return;
     const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY, px = e.deltaMode === 1 ? d * 32 : d;
     if (CL.mode === 'ready' || CL.mode === 'equip') {
@@ -1358,7 +1372,7 @@ void main(){
       if (k === 'Escape' && CL.mode === 'fly') startFade(performance.now() / 1000);
       if (k === 'ArrowLeft' || k === 'ArrowRight') { CL.keyX = k === 'ArrowLeft' ? -1 : 1; e.preventDefault(); }
       if (k === 'ArrowUp' || k === 'ArrowDown') { CL.keyY = k === 'ArrowUp' ? -1 : 1; e.preventDefault(); }
-      if (k === ' ' && !onControl) e.preventDefault();
+      if (k === ' ' && !onControl) { e.preventDefault(); CL.boostKey = true; }
       return;
     }
     if (!atBottom()) return;
@@ -1367,7 +1381,9 @@ void main(){
     if (CL.mode === 'walk' && k === 'Enter' && !onControl && CL.c > 0.88) { e.preventDefault(); equip(); return; }
     if (CL.mode === 'walk') { if (fwd) { e.preventDefault(); CL.cT = clamp(CL.cT + 0.14, 0, 1); } else if (back && CL.cT > 0) { e.preventDefault(); CL.cT = clamp(CL.cT - 0.14, 0, 1); } }
   });
-  addEventListener('keyup', (e) => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') CL.keyX = 0; if (e.key === 'ArrowUp' || e.key === 'ArrowDown') CL.keyY = 0; if (CL.mode === 'run' && !CL.auto && /^( |Enter|ArrowDown|ArrowRight|PageDown)$/.test(e.key)) release(); });
+  addEventListener('keyup', (e) => { if (e.key === ' ') CL.boostKey = false; if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') CL.keyX = 0; if (e.key === 'ArrowUp' || e.key === 'ArrowDown') CL.keyY = 0; if (CL.mode === 'run' && !CL.auto && /^( |Enter|ArrowDown|ArrowRight|PageDown)$/.test(e.key)) release(); });
+  addEventListener('pointerdown', (e) => { if (CL.mode === 'fly' && onCliff() && !overPage(e.target)) CL.boostPtr = true; });
+  for (const ev of ['pointerup', 'pointercancel', 'blur']) addEventListener(ev, () => { CL.boostPtr = false; if (ev === 'blur') CL.boostKey = false; });
   addEventListener('pointerdown', (e) => { if (CL.mode !== 'ready' || !onCliff() || !atBottom() || (e.button ?? 0) !== 0 || overPage(e.target)) return; startRun(); });
   addEventListener('pointerup', () => { if (CL.mode === 'run' && !CL.auto) release(); });
   addEventListener('pointercancel', () => { if (CL.mode === 'run' && !CL.auto) release(); });
