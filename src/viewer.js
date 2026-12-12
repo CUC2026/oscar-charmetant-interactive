@@ -128,6 +128,10 @@ export function renderWork() {
 export function initRoute(hooks = {}) {
   const root = document.documentElement, work = document.getElementById('work');
   let inWork = null, rideY = 0;
+  // the Work page gets its own title and description, like a separate page
+  const metaD = document.querySelector('meta[name="description"]'), rideTitle = document.title, rideDesc = metaD ? metaD.content : '';
+  const workDesc = 'Oscar Charmetant’s work: IB coursework, case studies, photos and things he builds, behind each stop of his train ride.';
+  const setMeta = (w) => { document.title = w ? 'Work | Oscar Charmetant' : rideTitle; if (metaD) metaD.content = w ? workDesc : rideDesc; };
   const jump = (h) => { const el = h !== 'work' && document.getElementById(h); if (el) el.scrollIntoView({ behavior: 'instant', block: 'start' }); else window.scrollTo({ top: 0, behavior: 'instant' }); };
   const apply = () => {
     const h = decodeURIComponent(location.hash.slice(1));
@@ -135,11 +139,11 @@ export function initRoute(hooks = {}) {
     if (want === inWork) { if (want) jump(h); return; }
     if (want) {
       if (inWork === false) rideY = scrollY;
-      root.classList.add('in-work'); work.hidden = false; hooks.onWork && hooks.onWork();
+      root.classList.add('in-work'); work.hidden = false; setMeta(true); hooks.onWork && hooks.onWork();
       jump(h);
       const t = work.querySelector('h1'); if (t) t.focus({ preventScroll: true });
     } else {
-      root.classList.remove('in-work'); work.hidden = true; hooks.onRide && hooks.onRide();
+      root.classList.remove('in-work'); work.hidden = true; setMeta(false); hooks.onRide && hooks.onRide();
       if (inWork) { const el = h && document.getElementById(h); if (el && h !== 'top') el.scrollIntoView({ behavior: 'instant' }); else window.scrollTo({ top: h === 'top' ? 0 : rideY, behavior: 'instant' }); }
     }
     inWork = want;

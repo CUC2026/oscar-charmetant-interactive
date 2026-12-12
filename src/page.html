@@ -6,7 +6,14 @@
 <title>Oscar Charmetant</title>
 <meta name="claude:search" content="A personal website built as a 3D night-time train ride with optional lo-fi music and train sounds. It opens in first person on a station platform under a departure board; a scroll walks you onto a silver train past seated passengers to a seat, the doors close, and a Start the ride button sends the train through a night city to thirteen coloured stations. Stops have tappable models, such as a bakery beside a supermarket, a marathon finish line with fireworks, a small New York skyline and a football stadium, lit frames showing the owner&#39;s photos, and buttons that open photos, a resume and project previews. A Work page lists coursework, work projects and photo sets like a departures board.">
 <meta name="theme-color" content="#000000">
-<meta name="description" content="On Brisbane City FC’s media team for 2027, heading for the business side of the game.">
+<meta name="description" content="Oscar Charmetant: IB Diploma student in Brisbane on Brisbane City FC’s 2027 media team, heading for the business side of football. A 3D train ride through his work.">
+<link rel="canonical" href="__SITE_URL__/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Oscar Charmetant">
+<meta property="og:description" content="IB Diploma student in Brisbane on Brisbane City FC’s 2027 media team, heading for the business side of football.">
+<meta property="og:url" content="__SITE_URL__/">
+<link rel="alternate" type="text/plain" href="__SITE_URL__/llms.txt" title="Summary for AI assistants">
+<script type="application/ld+json">__PERSON_JSONLD__</script>
 <style>
 /* VOICE  personal and exact, like transit signage: few words, every one about Oscar
    IDEA   a night train through Oscar's years: board on the platform, ride from 2017 to today, then on to the planned stops
@@ -25,6 +32,8 @@ a{color:inherit}
 .nw{white-space:nowrap}
 a:focus-visible,button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/*__ASKAI_CSS__*/
+.overview .askai{margin-top:26px;padding:16px}.overview .askai p{font-size:13px}
 </style>
 </head>
 <body>
@@ -75,6 +84,7 @@ a:focus-visible,button:focus-visible{outline:3px solid #fff;outline-offset:3px}
     <button type="button" class="snd" data-sound aria-pressed="false" aria-label="Sound"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 7.5h3l4-3.5v12l-4-3.5h-3z" fill="currentColor"/><path class="w1" d="M13.2 7.3a3.6 3.6 0 0 1 0 5.4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path class="w2" d="M15.4 5.2a6.6 6.6 0 0 1 0 9.6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path class="x" d="M13.5 7.5l5 5M18.5 7.5l-5 5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span class="eq" aria-hidden="true"><i></i><i></i><i></i></span></button>
     <a class="who long" href="#top">Oscar Charmetant</a>
     <a href="#work">Work</a>
+    <a class="long" href="about.html">About</a>
     <a class="long" href="mailto:oscarcharmetant@gmail.com">Email</a>
     <a class="long" href="https://www.instagram.com/oct_visuals/">@oct_visuals</a>
     <a class="short" href="#contact">Contact</a>
@@ -98,6 +108,8 @@ main{position:relative;z-index:2;padding-top:var(--bar)}
 #goals.on{opacity:1}
 .goal{position:absolute;left:0;top:0;margin-top:calc(-1 * (var(--stem) + var(--lift,0px)));display:grid;gap:3px;width:max-content;max-width:250px;padding:10px 13px 11px;color:#fff;font-size:13px;line-height:1.3;background:rgba(18,12,30,.74);-webkit-backdrop-filter:blur(14px) saturate(1.3);backdrop-filter:blur(14px) saturate(1.3);border:1px solid rgba(255,255,255,.2);border-top:3px dashed var(--c);border-radius:4px;transition:opacity .35s ease}
 .goal::after{content:"";position:absolute;left:50%;top:100%;width:1.5px;height:calc(var(--stem) + var(--lift,0px));background:linear-gradient(rgba(255,255,255,.8),rgba(255,255,255,.2))}
+.ringcap.pinned::after,.ringcap.pinned::before{opacity:0}
+.goal::after,.goal::before{transition:opacity .3s}
 .goal::before{content:"";position:absolute;left:calc(50% - 3.5px);top:calc(100% + var(--stem) + var(--lift,0px) - 3.5px);width:7px;height:7px;border-radius:50%;background:#fff;box-shadow:0 0 10px #fff}
 .goal b{font-size:16px;font-weight:500;letter-spacing:-.01em}
 .g-w{color:#e6dcef}
@@ -157,7 +169,7 @@ main{position:relative;z-index:2;padding-top:var(--bar)}
 <div id="tags" aria-hidden="true"></div>
 <div id="goals" aria-hidden="true"></div>
 <div id="fade" aria-hidden="true"></div>
-<section class="overview" id="overview" hidden aria-label="The line so far"><h2>The line so far</h2><ol class="ov-done"></ol><h3>Next</h3><ol class="ov-next"></ol></section>
+<section class="overview" id="overview" hidden aria-label="The line so far"><h2>The line so far</h2><ol class="ov-done"></ol><h3>Next</h3><ol class="ov-next"></ol><!--__ASKAI_OVERVIEW__--></section>
 <div class="runbar" id="runbar" aria-hidden="true"><i></i></div>
 <div class="toast" id="toast" role="status"></div>
 <div class="flycap" id="flycap" aria-live="polite"><b></b><span class="g-w"></span><span class="g-t"></span></div>
@@ -211,6 +223,9 @@ html.locked,html.locked body{overflow:hidden;overscroll-behavior:none}
 .nudge[data-kind=hold] .hr{animation:n-fill 1.6s ease-in-out infinite}
 @keyframes n-ring2{0%{transform:scale(.5);opacity:1}100%{transform:scale(1.15);opacity:0}}
 @keyframes n-fill{0%,100%{transform:scale(.55)}50%{transform:scale(1)}}
+#contact .upd{transition:opacity .3s;width:fit-content;max-width:100%}
+@media (min-width:900px){#contact .upd{max-width:calc(100vw - 2 * var(--gut) - 300px)}} /* the credits wrap before the trip ticket in the corner */.cl-busy #contact .upd{opacity:0;pointer-events:none} /* the small print steps aside while the cliff controls are up */
+@media (max-width:899px){.overview{-webkit-mask-image:linear-gradient(#000 calc(100% - 28px),transparent);mask-image:linear-gradient(#000 calc(100% - 28px),transparent);padding-bottom:20px}}
 .runbar{position:fixed;z-index:4;left:50%;bottom:calc(7svh + env(safe-area-inset-bottom) + 70px);width:min(260px,70vw);height:8px;border-radius:999px;background:rgba(0,0,0,.6);box-shadow:0 0 0 1px rgba(255,255,255,.3);transform:translate(-50%,8px);opacity:0;transition:opacity .4s ease,transform .4s ease;pointer-events:none}
 .runbar.in{opacity:1;transform:translate(-50%,0)}
 .runbar::before{content:"";position:absolute;right:0;top:0;bottom:0;width:24%;border-radius:0 999px 999px 0;background:linear-gradient(90deg,rgba(255,255,255,.15),#fff)}
@@ -427,7 +442,7 @@ html.locked,html.locked body{overflow:hidden;overscroll-behavior:none}
         <p>Photos or video to shoot, a business project, or a role to fill? Tell me about it.</p>
         <p class="mail"><a id="mail" href="mailto:oscarcharmetant@gmail.com">oscarcharmetant@gmail.com</a><button type="button" id="copy">Copy</button></p>
         <p class="ig"><a href="https://www.instagram.com/oct_visuals/">@oct_visuals</a> on Instagram</p>
-        <p class="ev"><a class="chip" href="#work"><span>All my work</span></a><button type="button" class="chip" id="tostart"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 15.5V4.5M5 9.5l5-5 5 5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Back to the start</span></button></p>
+        <p class="ev"><a class="chip" href="#work"><span>All my work</span></a><a class="chip" href="about.html"><span>About me</span></a><button type="button" class="chip" id="tostart"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 15.5V4.5M5 9.5l5-5 5 5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Back to the start</span></button></p>
       </div>
     </article>
     <p class="upd">Updated 11&nbsp;December 2026. New stations go up as they happen.</p>
@@ -526,9 +541,10 @@ button.w-row:hover,a.w-row:hover{background:#111a2e}
   <header class="w-bar"><a class="w-back" href="#ride"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 4.5L7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Back to the ride</a><nav aria-label="Contact"><a href="#work-contact">Email</a><a href="https://www.instagram.com/oct_visuals/">@oct_visuals</a></nav></header>
   <div class="w-head"><h1 id="work-title" tabindex="-1">Work</h1><p class="w-lede">The files behind the stops: coursework, case studies, photos and things I build.</p></div>
   <div id="w-boards"></div>
-  <footer class="w-foot" id="work-contact"><p>Oscar Charmetant, Brisbane</p><p><a href="mailto:oscarcharmetant@gmail.com">oscarcharmetant@gmail.com</a></p><p><a href="https://www.instagram.com/oct_visuals/">@oct_visuals</a> on Instagram</p></footer>
+  <footer class="w-foot" id="work-contact"><p>Oscar Charmetant, Brisbane</p><p><a href="mailto:oscarcharmetant@gmail.com">oscarcharmetant@gmail.com</a></p><p><a href="https://www.instagram.com/oct_visuals/">@oct_visuals</a> on Instagram</p></footer><!--__ASKAI_WORK__-->
 </section>
 
 <!--__APP__-->
+<!--__ASKAI_JS__-->
 </body>
 </html>

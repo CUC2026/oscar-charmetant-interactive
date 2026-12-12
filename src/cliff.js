@@ -403,17 +403,29 @@ void main(){
       blocks.push({ x, z, rot: -ang, w: 7, d: 6, h: 4.8 + rnd() * 1.2 });
     }
     const body = new THREE.InstancedMesh(geoB, new THREE.MeshStandardMaterial({ map: facade, emissive: 0xffffff, emissiveMap: facade, emissiveIntensity: 0.18, roughness: 0.8 }), blocks.length);
-    const roofG = new THREE.CylinderGeometry(0.5 * 0.62, 0.5 * 1.0, 1, 4, 1); roofG.rotateY(Math.PI / 4); roofG.translate(0, 0.5, 0); roofG.scale(1.414, 1, 1.414);
-    const roofs = new THREE.InstancedMesh(roofG, new THREE.MeshStandardMaterial({ color: 0x5c6676, roughness: 0.55, metalness: 0.35 }), blocks.length);
-    const chim = new THREE.InstancedMesh(new THREE.BoxGeometry(0.5, 0.8, 1.6).translate(0, 0.4, 0), new THREE.MeshStandardMaterial({ color: 0xb08a72, roughness: 0.9 }), blocks.length);
+    // Haussmann mansard: steep zinc sides with lit dormer windows, a flat top, sharp edges (no smoothing)
+    const dormers = canvasTex(224, 32, (c, w, h) => {
+      c.fillStyle = '#6f7a8a'; c.fillRect(0, 0, w, h);
+      for (let k = 0; k < 28; k++) { const x = 3 + k * 8; c.fillStyle = '#58616f'; c.fillRect(x - 1, 9, 6, 17); c.fillStyle = (k * 7) % 5 < 2 ? '#ffcf86' : '#262b36'; c.fillRect(x, 12, 4, 10); }
+    });
+    const roofG = new THREE.CylinderGeometry(0.5 * 0.78, 0.5, 1, 4, 1, false, Math.PI / 4).scale(1.414, 1, 1.414).translate(0, 0.5, 0).toNonIndexed();
+    roofG.computeVertexNormals();
+    const zincTop = new THREE.MeshStandardMaterial({ color: 0x7c8696, roughness: 0.5, metalness: 0.3, flatShading: true });
+    const roofs = new THREE.InstancedMesh(roofG, [new THREE.MeshStandardMaterial({ map: dormers, emissive: 0xffffff, emissiveMap: dormers, emissiveIntensity: 0.22, roughness: 0.5, metalness: 0.25, flatShading: true }), zincTop, zincTop], blocks.length);
+    const cornice = new THREE.InstancedMesh(new THREE.BoxGeometry(1.03, 0.22, 1.03).translate(0, -0.11, 0), new THREE.MeshStandardMaterial({ color: 0xd9ccb4, roughness: 0.8 }), blocks.length);
+    const chim = new THREE.InstancedMesh(new THREE.BoxGeometry(0.45, 0.7, 0.9).translate(0, 0.35, 0), new THREE.MeshStandardMaterial({ color: 0x9a6f5a, roughness: 0.9 }), blocks.length * 2);
     const sc = new THREE.Vector3(), pp = new THREE.Vector3();
     blocks.forEach((b, i) => {
       const y = hAt(b.x, b.z) - 0.2; q4.setFromAxisAngle(UPV, b.rot);
       m4.compose(pp.set(b.x, y, b.z), q4, sc.set(b.w, b.h, b.d)); body.setMatrixAt(i, m4);
-      m4.compose(pp.set(b.x, y + b.h, b.z), q4, sc.set(b.w, 1.8, b.d)); roofs.setMatrixAt(i, m4);
-      m4.compose(pp.set(b.x, y + b.h + 1.2, b.z), q4, sc.set(1, 1, 1)); chim.setMatrixAt(i, m4);
+      m4.compose(pp.set(b.x, y + b.h, b.z), q4, sc.set(b.w, 1.6, b.d)); roofs.setMatrixAt(i, m4);
+      m4.compose(pp.set(b.x, y + b.h + 0.02, b.z), q4, sc.set(b.w, 1, b.d)); cornice.setMatrixAt(i, m4);
+      for (const s of [-1, 1]) { // two chimney stacks on the flat top, near the party walls
+        pp.set(s * b.w * 0.3, b.h + 1.6, 0).applyQuaternion(q4).add(new THREE.Vector3(b.x, y, b.z));
+        m4.compose(pp, q4, sc.set(1, 1, 1)); chim.setMatrixAt(i * 2 + (s > 0 ? 1 : 0), m4);
+      }
     });
-    group.add(body, roofs, chim);
+    group.add(body, roofs, cornice, chim);
     for (const b of blocks) if (rnd() < 0.08 && landSD(b.x, b.z) < 30) reflect.push([b.x, b.z, 0xffc890, 2, 26, 0.18]);
 
   }

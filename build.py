@@ -30,4 +30,6 @@ for sub in ("photos", "files", "logos"):  # the artifact's own files, loaded by 
     src = root / "assets" / sub
     if src.exists():
         shutil.rmtree(dist / sub, ignore_errors=True); shutil.copytree(src, dist / sub)
+import build_ai
+build_ai.run(root, dist, fonts)  # About page, AI block, robots.txt, llms.txt, sitemap
 print(f"index.html {out.stat().st_size/1024:.0f} KB (js {len(js)/1024:.0f} KB)")

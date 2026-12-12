@@ -560,9 +560,13 @@ void main(){
   const endP = R.at(R.total);
   const cliff = buildCliff(K, { lineColors: [['b', OFF.b], ['s', OFF.s], ['c', OFF.c]].map(([k, o]) => [o, COLOR[k]]), trackEnd: { x: endP.x, z: -endP.y } });
   scene.add(cliff.group);
-  { const gl = new GLTFLoader(); gl.setMeshoptDecoder(MeshoptDecoder); gl.load('__EIFFEL_GLB__', (g) => cliff.useEiffel(g.scene), undefined, () => {});
-    gl.load('__STATUE_GLB__', (g) => cliff.useStatue(g.scene), undefined, () => {});
-    gl.load('__STADIUM_GLB__', (g) => cliff.useStadium(g.scene), undefined, () => {}); }
+  { // the models are inside the page; parse them straight from memory (no fetch of a data: link, which strict hosts can block)
+    const gl = new GLTFLoader(); gl.setMeshoptDecoder(MeshoptDecoder);
+    const bytes = (uri) => { const s = atob(uri.slice(uri.indexOf(',') + 1)), a = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); return a.buffer; };
+    const use = (uri, fn, name) => { try { gl.parse(bytes(uri), '', (g) => fn(g.scene), (e) => console.warn('model', name, e)); } catch (e) { console.warn('model', name, e); } };
+    use('__EIFFEL_GLB__', (s) => cliff.useEiffel(s), 'eiffel');
+    use('__STATUE_GLB__', (s) => cliff.useStatue(s), 'statue');
+    use('__STADIUM_GLB__', (s) => cliff.useStadium(s), 'stadium'); }
   const wind = reduce ? null : makeWind(scene);
   const streaks = reduce ? null : makeStreaks(scene, T.streak);
   const trails = reduce ? null : makeTrails(scene);
@@ -987,7 +991,7 @@ void main(){
   const flying = () => CL.mode === 'run' || CL.mode === 'fly' || CL.mode === 'fade' || CL.mode === 'black';
   const onCliff = () => !!cur && cur.cl > 0.97 && board.phase === 'done' && !paused;
   let cardR = { left: 0, right: 0, top: 9999, bottom: 9999 };
-  function setMode(m) { CL.mode = m; root.classList.toggle('flying', flying()); if (m === 'ready') CL.readyAt = performance.now(); updateAct(); showOverview(m === 'black'); }
+  function setMode(m) { CL.mode = m; root.classList.toggle('flying', flying()); root.classList.toggle('cl-busy', m !== 'walk'); if (m === 'ready') CL.readyAt = performance.now(); updateAct(); showOverview(m === 'black'); }
   function equip() {
     if (CL.mode !== 'walk' || !onCliff()) return;
     if (CL.c < 0.9) { CL.cT = 1; CL.pending = true; return; } // walk over to it first
@@ -1051,7 +1055,7 @@ void main(){
   function showOverview(on) {
     if (on === !ov.hidden) return;
     if (!on) { ov.classList.remove('in'); ov.hidden = true; return; }
-    if (!wide) { const top = endSign.getBoundingClientRect().top; actBox.style.bottom = Math.round(H - top + 12) + 'px'; const ah = actBox.offsetHeight || 120; ov.style.setProperty('--ovh', Math.max(120, top - 12 - ah - 16 - barH - 14) + 'px'); }
+    if (!wide) { const top = endSign.getBoundingClientRect().top; actBox.style.bottom = Math.round(H - top + 12) + 'px'; const ah = actBox.offsetHeight || 120; ov.style.setProperty('--ovh', Math.max(120, top - 12 - ah - 28 - barH - 14) + 'px'); }
     ov.hidden = false; requestAnimationFrame(() => requestAnimationFrame(() => ov.classList.add('in')));
   }
   let actKey = '';
@@ -1072,6 +1076,7 @@ void main(){
   function placeCliffUi() {
     const x = wide ? Math.round((cardR.right + W) / 2) : null, b = wide ? null : Math.round(H - cardR.top + 14);
     for (const el of [actBox, nudge, runbar]) { el.style.left = x === null ? '' : x + 'px'; el.style.bottom = b === null ? '' : b + 'px'; }
+    if (b !== null) runbar.style.bottom = (b + (nudge.offsetHeight || 46) + 30) + 'px'; // on phones the bar (and its Edge label) sits above the hint, not on it
     toastEl.style.left = x === null ? '' : x + 'px';
   }
   function walkPose(t) {
@@ -1091,7 +1096,9 @@ void main(){
     const L = cliff.flightLen, u = clamp(CL.d / L, 0, 1);
     cliff.flight.getTangentAt(u, flyT);
     const since = CL.d - CL.jumpD, bonus = CL.lift * 4 * Math.exp(-since / 60);
-    const vt = 16.5 + clamp(-flyT.y * 2.5, 0, 1) * 7 + bonus;
+    // a slower, steady glide up to the first ring, so its caption can be read; full speed once through it
+    const slowK = 0.55 + 0.45 * smooth(clamp((CL.d - (cliff.gates[0].d + 4)) / 30, 0, 1));
+    const vt = (16.5 + clamp(-flyT.y * 2.5, 0, 1) * 7 + bonus) * slowK;
     CL.v += (vt - CL.v) * (1 - Math.exp(-dt * 0.55));
     CL.d += CL.v * dt;
     if (CL.d >= L - 34 && CL.mode === 'fly') startFade(t);
@@ -1202,20 +1209,61 @@ void main(){
     if (gi.text) { const s = document.createElement('span'); s.className = 'g-t'; s.textContent = gi.text; el.appendChild(s); }
     ringLayer.appendChild(el); gi.el = el; gi.sx = null; gi.sy = null; gi.op = 0;
   });
-  const rv = new THREE.Vector3();
+  addEventListener('resize', () => gateInfo.forEach(gi => { gi.el._w = 0; })); // captions change size between phone and laptop layouts
+  const rv = new THREE.Vector3(), rcp = new THREE.Vector3(), camR = new THREE.Vector3(), camU = new THREE.Vector3();
+  const LIFTS = [0, 48, 96, 144, 192];
+  // the ring's own box on screen, or null when it is behind the camera
+  function ringRect(gi) {
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      rcp.copy(gi.g.pos).addScaledVector(camR, a * 6.6).addScaledVector(camU, b * 6.6).project(cam);
+      if (rcp.z > 1) return null;
+      const x = (rcp.x + 1) / 2 * W, y = (1 - rcp.y) / 2 * H;
+      x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
+    }
+    return [x0, y0, x1, y1];
+  }
+  const hits = (a, b, m = 8) => a[0] < b[2] + m && a[2] > b[0] - m && a[1] < b[3] + m && a[3] > b[1] - m;
   function placeRingCaps(on, dt) {
     cam.updateMatrixWorld();
-    for (const gi of gateInfo) {
-      const dd = CL.d - gi.g.d;
-      // fades in as the ring comes up, holds, then goes just before you pass through
-      let want = on ? smooth(clamp((dd + 150) / 40, 0, 1)) * (1 - smooth(clamp((dd + 16) / 12, 0, 1))) : 0;
+    camR.setFromMatrixColumn(cam.matrixWorld, 0); camU.setFromMatrixColumn(cam.matrixWorld, 1);
+    gateInfo.forEach((gi, i) => {
+      const dd = CL.d - gi.g.d, prevPassed = i === 0 || CL.d > gateInfo[i - 1].g.d;
+      // shows only once you're through the ring before it; fades in, holds, then goes just before you pass through
+      gi.want = on && prevPassed ? smooth(clamp((dd + 150) / (i === 0 ? 12 : 30), 0, 1)) * (1 - smooth(clamp((dd + 12) / 9, 0, 1))) : 0;
       rv.copy(gi.g.pos); rv.y += 6.6; rv.project(cam);
-      const x = (rv.x + 1) / 2 * W, y = (1 - rv.y) / 2 * H;
-      if (rv.z > 1 || x < 20 || x > W - 20 || y < barH + 60 || y > H - 20) want = 0;
-      gi.op += (want - gi.op) * (1 - Math.exp(-dt * 6));
+      gi.x = (rv.x + 1) / 2 * W; gi.y = (1 - rv.y) / 2 * H;
+      gi.off = gi.x < 20 || gi.x > W - 20 || gi.y < barH + 60 || gi.y > H - 20; // no room to hang it from the ring
+      if (rv.z > 1) gi.want = 0;
+      gi.rect = on && dd < 0 ? ringRect(gi) : null;
+    });
+    // the nearest ring's caption goes first; each later one rises on a longer stem until it clears
+    // every caption already placed and every other ring, or waits (fades out) until there's room
+    const placed = [];
+    const order = gateInfo.filter(gi => gi.want > 0).sort((a, b) => (CL.d - b.g.d) - (CL.d - a.g.d) < 0 ? -1 : 1);
+    for (const gi of order) {
+      const w = gi.el._w || 200, h = gi.el._h || 56;
+      let lift = null; gi.pinned = false;
+      if (!gi.off) for (const L of LIFTS) {
+        const box = [gi.x - w / 2, gi.y - 34 - L - h, gi.x + w / 2, gi.y - 34 - L];
+        if (box[1] < barH + 8 || box[0] < 6 || box[2] > W - 6) break; // keep it whole on screen
+        if (placed.some(r => hits(box, r)) || gateInfo.some(o => o !== gi && o.rect && hits(box, o.rect, 4))) continue;
+        lift = L; placed.push(box); break;
+      }
+      if (lift !== null) { gi.liftT = lift; continue; }
+      if (gi === order[0]) { // the ring you're flying at: keep its caption up, pinned under the bar, until you're through
+        gi.pinned = true; gi.liftT = 0; gi.x = clamp(gi.x, w / 2 + 12, W - w / 2 - 12); gi.y = barH + 12 + h + 34;
+        placed.push([gi.x - w / 2, barH + 12, gi.x + w / 2, barH + 12 + h]);
+      } else gi.want = 0;
+    }
+    for (const gi of gateInfo) {
+      gi.op += (gi.want - gi.op) * (1 - Math.exp(-dt * 6));
       if (gi.op < 0.01) { gi.el.style.opacity = '0'; gi.sx = null; continue; }
-      if (gi.sx === null) { gi.sx = x; gi.sy = y; } else { const k = 1 - Math.exp(-dt * 14); gi.sx += (x - gi.sx) * k; gi.sy += (y - gi.sy) * k; }
-      gi.el.style.opacity = gi.op.toFixed(3);
+      if (gi.sx === null) { gi.sx = gi.x; gi.sy = gi.y; gi.liftS = gi.liftT || 0; }
+      else { const k = 1 - Math.exp(-dt * 14); gi.sx += (gi.x - gi.sx) * k; gi.sy += (gi.y - gi.sy) * k; gi.liftS += ((gi.liftT || 0) - gi.liftS) * (1 - Math.exp(-dt * 8)); }
+      if (!gi.el._w) { gi.el._w = gi.el.offsetWidth; gi.el._h = gi.el.offsetHeight; }
+      gi.el.style.opacity = gi.op.toFixed(3); gi.el.classList.toggle('pinned', !!gi.pinned);
+      gi.el.style.setProperty('--lift', gi.liftS.toFixed(1) + 'px');
       gi.el.style.transform = `translate3d(${gi.sx.toFixed(1)}px,${gi.sy.toFixed(1)}px,0) translate(-50%,-100%) scale(${(0.92 + 0.08 * gi.op).toFixed(3)})`;
     }
   }
@@ -1644,7 +1692,7 @@ void main(){
   window.__view = (px, py, pz, tx, ty, tz, fov = 40) => { cliff.group.visible = true; cam.position.set(px, py, pz); cam.up.set(0, 1, 0); cam.lookAt(tx, ty, tz); cam.fov = fov; cam.clearViewOffset(); cam.near = 0.5; cam.updateProjectionMatrix(); scene.fog.near = 400; scene.fog.far = 2000; draw(); };
   // Hold the clifftop at a point: c along the path (0 to 1), a mode, and for 'fly' a distance flown and a steer (-1 to 1).
   window.__cliff = (c = 0, mode = 'walk', d = 0, steer = 0) => {
-    CL.c = CL.cT = CL.cPrev = c; CL.mode = mode; root.classList.toggle('flying', flying());
+    CL.c = CL.cT = CL.cPrev = c; CL.mode = mode; root.classList.toggle('flying', flying()); root.classList.toggle('cl-busy', mode !== 'walk');
     if (mode === 'equip') CL.eqT = 3.5; if (mode === 'fly') { CL.jumpD = 0; CL.lift = 1; CL.fwd = null; }
     if (mode === 'fly') { Object.assign(CL, { d: 0, v: 0.5, lat: 0, vert: 0, latV: 0, roll: 0, yawPrev: null }); ptr.x = steer; ptr.y = 0; for (let k = 0, tt = 0; CL.d < d && k < 9000; k++, tt += 1 / 60) flyStep(tt, 1 / 60); CL.mode = 'fly'; }
     updateAct(); showOverview(mode === 'black'); setFade(mode === 'black' ? 1 : 0); return window.__snap();

@@ -1,0 +1,31 @@
+# Oscar Charmetant
+
+> IB Diploma student in Brisbane, Australia, on Brisbane City FC’s media team for the 2027 season, heading for the business side of football. Citizen of France, Australia and the United States; bilingual in English and French.
+
+## Who he is
+- Studying the International Baccalaureate Diploma at QASMT, Brisbane. Higher Level: Business Management, Economics, Sports, Exercise and Health Science. Standard Level: Mathematics (Applications and Interpretation), English Language and Literature, French B. 6.5 GPA, with 7s in Business Management and Economics HL. Final exams November 2027.
+- Hopes to start a degree in international business in Europe or the US from September 2028.
+- Can live and work in the European Union, Australia and the US (French, Australian and US citizen).
+- Speaks English and French.
+
+## Experience
+- Brisbane City FC media team (from November 2026, for the 2027 season): photo and video, working with Joel Anich, Football Queensland’s 2026 Content Creator of the Year. First shoot 8 December 2026.
+- Gallagher Bassett, M&A placement (December 2026): ten days taking a company buyout from start to finish as a case study, then presenting the findings.
+- Banette Rosalie, then Coles (2024–2026): a year as a baker’s assistant in a French bakery making 400–500 goods a day, then a year at Coles.
+
+## Work he can show
+- MLS media rights case study (IB Business Management, 2026, 2,000 words): should MLS take its media rights to the open market, or extend its Apple TV deal after 2029?
+- Referees’ added time exploration (IB Mathematics, 2026): does the score or the crowd size change added time? All 552 matches of the 2025–26 EFL Championship.
+
+## Sport and photography
+- Played football every season since 2017; captained Toowong FC, then UQFC.
+- Brisbane Marathon, 42.2 km, June 2026; a 100 km ride three months earlier; cross country at Met West.
+- Photographer and videographer as @oct_visuals; at the 2026 World Cup in New York, supporting France.
+
+## Contact
+- Email: oscarcharmetant@gmail.com
+- Instagram: https://www.instagram.com/oct_visuals/
+
+## Pages
+- [About Oscar Charmetant](https://oscar-charmetant-interactive.vercel.app/about.html): full profile in plain HTML
+- [The train ride](https://oscar-charmetant-interactive.vercel.app/): interactive 3D site; every stop is something he has done
