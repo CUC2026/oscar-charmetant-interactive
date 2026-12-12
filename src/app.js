@@ -994,7 +994,7 @@ void main(){
   const flying = () => CL.mode === 'run' || CL.mode === 'fly' || CL.mode === 'fade' || CL.mode === 'black';
   const onCliff = () => !!cur && cur.cl > 0.97 && board.phase === 'done' && !paused;
   let cardR = { left: 0, right: 0, top: 9999, bottom: 9999 };
-  function setMode(m) { CL.mode = m; root.classList.toggle('flying', flying()); root.classList.toggle('cl-busy', m !== 'walk'); if (m === 'ready') CL.readyAt = performance.now(); updateAct(); showOverview(m === 'black'); }
+  function setMode(m) { CL.mode = m; root.classList.toggle('flying', flying()); root.classList.toggle('cl-busy', m !== 'walk'); root.classList.toggle('cl-black', m === 'black'); if (m === 'black') sizeAskEnd(); if (m === 'ready') CL.readyAt = performance.now(); updateAct(); showOverview(m === 'black'); }
   function equip() {
     if (CL.mode !== 'walk' || !onCliff()) return;
     if (CL.c < 0.9) { CL.cT = 1; CL.pending = true; return; } // walk over to it first
@@ -1056,11 +1056,19 @@ void main(){
       (t2.plan ? next : done).appendChild(item(t2.el, name, w ? w.textContent.trim() : '', t2.plan));
     }
   }
+  function sizeAskEnd() { if (askEnd) askEnd.style.width = endSign.offsetWidth + 'px'; } // same width as the Work with me card
+  function fitOverview() {
+    if (ov.hidden) return;
+    ov.style.zoom = ''; ov.style.maxHeight = '';
+    const avail = ov.clientHeight; let z = 1;
+    while (ov.scrollHeight > ov.clientHeight + 1 && z > 0.86) { z -= 0.03; ov.style.zoom = z.toFixed(2); ov.style.maxHeight = (avail / z) + 'px'; }
+  }
+  addEventListener('resize', () => requestAnimationFrame(fitOverview));
   function showOverview(on) {
     if (on === !ov.hidden) return;
     if (!on) { ov.classList.remove('in'); ov.hidden = true; return; }
-    if (!wide) { const top = endSign.getBoundingClientRect().top; actBox.style.bottom = Math.round(H - top + 12) + 'px'; const ah = actBox.offsetHeight || 120; ov.style.setProperty('--ovh', Math.max(120, top - 12 - ah - 28 - barH - 14) + 'px'); }
-    ov.hidden = false; requestAnimationFrame(() => requestAnimationFrame(() => ov.classList.add('in')));
+    if (!wide) { sizeAskEnd(); const top = (askEnd && askEnd.offsetHeight ? askEnd : endSign).getBoundingClientRect().top; /* on phones the buttons go above the Ask AI card */ actBox.style.bottom = Math.round(H - top + 12) + 'px'; const ah = actBox.offsetHeight || 120; ov.style.setProperty('--ovh', Math.max(120, top - 12 - ah - 28 - barH - 14) + 'px'); }
+    ov.hidden = false; fitOverview(); requestAnimationFrame(() => requestAnimationFrame(() => { fitOverview(); ov.classList.add('in'); }));
   }
   let actKey = '';
   function updateAct() {
@@ -1077,8 +1085,10 @@ void main(){
   let toastT = 0;
   function toast(text, good) { toastEl.textContent = text; toastEl.classList.toggle('good', !!good); toastEl.classList.remove('in'); void toastEl.offsetWidth; toastEl.classList.add('in'); clearTimeout(toastT); toastT = setTimeout(() => toastEl.classList.remove('in'), 1500); }
   // prompts sit in the open part of the view: right of the card on a laptop, just above it on a phone
+  const askEnd = document.getElementById('askai-end');
   function placeCliffUi() {
-    const x = wide ? Math.round((cardR.right + W) / 2) : null, b = wide ? null : Math.round(H - cardR.top + 14);
+    const topY = !wide && root.classList.contains('cl-black') && askEnd && askEnd.offsetHeight ? askEnd.getBoundingClientRect().top : cardR.top; // above the Ask AI card on the black screen
+    const x = wide ? Math.round((cardR.right + W) / 2) : null, b = wide ? null : Math.round(H - topY + 14);
     for (const el of [actBox, nudge, runbar]) { el.style.left = x === null ? '' : x + 'px'; el.style.bottom = b === null ? '' : b + 'px'; }
     if (b !== null) runbar.style.bottom = (b + (nudge.offsetHeight || 46) + 30) + 'px'; // on phones the bar (and its Edge label) sits above the hint, not on it
     toastEl.style.left = x === null ? '' : x + 'px';
@@ -1708,7 +1718,7 @@ void main(){
   window.__view = (px, py, pz, tx, ty, tz, fov = 40) => { cliff.group.visible = true; cam.position.set(px, py, pz); cam.up.set(0, 1, 0); cam.lookAt(tx, ty, tz); cam.fov = fov; cam.clearViewOffset(); cam.near = 0.5; cam.updateProjectionMatrix(); scene.fog.near = 400; scene.fog.far = 2000; draw(); };
   // Hold the clifftop at a point: c along the path (0 to 1), a mode, and for 'fly' a distance flown and a steer (-1 to 1).
   window.__cliff = (c = 0, mode = 'walk', d = 0, steer = 0) => {
-    CL.c = CL.cT = CL.cPrev = c; CL.mode = mode; root.classList.toggle('flying', flying()); root.classList.toggle('cl-busy', mode !== 'walk');
+    CL.c = CL.cT = CL.cPrev = c; CL.mode = mode; root.classList.toggle('flying', flying()); root.classList.toggle('cl-busy', mode !== 'walk'); root.classList.toggle('cl-black', mode === 'black'); if (mode === 'black') sizeAskEnd();
     if (mode === 'equip') CL.eqT = 3.5; if (mode === 'fly') { CL.jumpD = 0; CL.lift = 1; CL.fwd = null; }
     if (mode === 'fly') { Object.assign(CL, { d: 0, v: 0.5, lat: 0, vert: 0, latV: 0, roll: 0, yawPrev: null }); ptr.x = steer; ptr.y = 0; for (let k = 0, tt = 0; CL.d < d && k < 9000; k++, tt += 1 / 60) flyStep(tt, 1 / 60); CL.mode = 'fly'; }
     updateAct(); showOverview(mode === 'black'); setFade(mode === 'black' ? 1 : 0); return window.__snap();
