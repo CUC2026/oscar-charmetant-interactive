@@ -1068,7 +1068,7 @@ void main(){
     if (on === !ov.hidden) return;
     if (!on) { ov.classList.remove('in'); ov.hidden = true; return; }
     if (!wide) { sizeAskEnd(); const top = (askEnd && askEnd.offsetHeight ? askEnd : endSign).getBoundingClientRect().top; /* on phones the buttons go above the Ask AI card */ actBox.style.bottom = Math.round(H - top + 12) + 'px'; const ah = actBox.offsetHeight || 120; ov.style.setProperty('--ovh', Math.max(120, top - 12 - ah - 28 - barH - 14) + 'px'); }
-    ov.hidden = false; fitOverview(); requestAnimationFrame(() => requestAnimationFrame(() => { fitOverview(); ov.classList.add('in'); }));
+    ov.hidden = false; fitOverview(); placeCliffUi(); requestAnimationFrame(() => requestAnimationFrame(() => { fitOverview(); placeCliffUi(); ov.classList.add('in'); }));
   }
   let actKey = '';
   function updateAct() {
@@ -1092,6 +1092,17 @@ void main(){
     for (const el of [actBox, nudge, runbar]) { el.style.left = x === null ? '' : x + 'px'; el.style.bottom = b === null ? '' : b + 'px'; }
     if (b !== null) runbar.style.bottom = (b + (nudge.offsetHeight || 46) + 30) + 'px'; // on phones the bar (and its Edge label) sits above the hint, not on it
     toastEl.style.left = x === null ? '' : x + 'px';
+    // wide screens, black screen: centre "The line so far" in the space right of the cards, buttons under it
+    if (wide && root.classList.contains('cl-black') && !ov.hidden) {
+      const a0 = cardR.right + 48, a1 = W - Math.max(16, W * 0.05), aw = a1 - a0;
+      const ow = Math.round(Math.max(440, Math.min(680, aw * 0.68)));
+      const left = Math.round(a0 + (aw - ow) / 2);
+      ov.style.left = left + 'px'; ov.style.right = 'auto'; ov.style.width = ow + 'px';
+      const cx = Math.round(left + ow / 2); actBox.style.left = cx + 'px'; toastEl.style.left = cx + 'px';
+      // and sit it in the middle of the height between the top bar and the buttons
+      const actTop = actBox.getBoundingClientRect().top || (H - 120), oh = ov.offsetHeight * (parseFloat(ov.style.zoom) || 1);
+      ov.style.top = Math.round(Math.max(barH + 20, barH + 20 + (actTop - 24 - (barH + 20) - oh) / 2)) + 'px';
+    } else if (wide) { ov.style.left = ov.style.right = ov.style.width = ov.style.top = ''; }
   }
   function walkPose(t) {
     cliff.walkCurve.getPointAt(clamp(CL.c, 0, 1), cliffP.pos);
@@ -1165,6 +1176,24 @@ void main(){
     cliffP.offY = wide ? 0 : -(Math.max(barH + 120, cardR.top) * 0.5 + barH * 0.5 - H / 2);
     return cliffP;
   }
+  // the trip ticket never sits on a hint or a button: on laptops it slides up above them, on phones it steps aside
+  const ticketEl = document.getElementById('ticket'); let tkFrame = 0, tkDy = 0;
+  function avoidTicket() {
+    if (!ticketEl || (++tkFrame % 2)) return;
+    // a hint counts as soon as it's switched on, even while it's still fading in, so the ticket moves first
+    const vis = (e) => { if (!e || e.hidden) return null; const cs = getComputedStyle(e); if (cs.display === 'none' || cs.visibility === 'hidden' || (+cs.opacity < 0.05 && e.id !== 'nudge')) return null; const r = e.getBoundingClientRect(); return r.width > 2 ? r : null; };
+    const obs = ['nudge', 'runbar', 'toast', 'act', 'go'].map(id => vis(document.getElementById(id))).filter(Boolean);
+    // its resting place (not where it is mid-slide): fixed to the bottom on laptops, the top on phones
+    const tr = ticketEl.getBoundingClientRect(), cs = getComputedStyle(ticketEl), hgt = ticketEl.offsetHeight;
+    const bTop = cs.bottom !== 'auto' && wide ? H - parseFloat(cs.bottom) - hgt : parseFloat(cs.top);
+    const base = { left: tr.left, right: tr.right, top: bTop, bottom: bTop + hgt };
+    const hit = obs.filter(r => Math.min(r.right, base.right) - Math.max(r.left, base.left) > -8 && Math.min(r.bottom, base.bottom) - Math.max(r.top, base.top) > -8);
+    let dy = 0, dodge = false;
+    if (hit.length) { if (wide) dy = -(base.bottom - Math.min(...hit.map(r => r.top)) + 12); else dodge = true; }
+    if (dy !== tkDy) { tkDy = dy; ticketEl.style.setProperty('--tk-dy', dy + 'px'); }
+    root.classList.toggle('tk-dodge', dodge);
+  }
+  window.__avoid = () => { tkFrame = 5; avoidTicket(); return [tkDy, root.classList.contains('tk-dodge')]; };
   function cliffTick(t, dt) {
     if (CL.mode === 'walk') {
       CL.c += (CL.cT - CL.c) * (1 - Math.exp(-dt * (reduce ? 30 : 3.6)));
@@ -1661,6 +1690,7 @@ void main(){
   let cur = null, last = performance.now(), started = false, t0 = 0;
   const introLen = reduce ? 0 : 2600;
   function frame(now) {
+    avoidTicket();
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
     if (paused) { trainSound(0, 0, 0, false); requestAnimationFrame(frame); return; } // on the Work page: music only, no train
     if (!t0) t0 = now;
