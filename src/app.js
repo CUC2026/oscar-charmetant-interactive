@@ -1491,6 +1491,7 @@ void main(){
     train.setDoors(board.phase === 'done' ? 0 : board.doors);
     train.update(t, dt, dS, f, lights, beat());
     world.update(t, still ? 0 : dt);
+    if (plat.update) plat.update(still ? 0 : t); // flags and clocks at the first stop
     trainSound(f, dS, st.s, !paused);
     // the horn, as the train pulls out of a station it has been standing at
     if (Math.abs(dS) < 0.4) { dwellT += dt; if (dwellT > 1) hornArmed = true; }
@@ -1723,6 +1724,7 @@ void main(){
     if (mode === 'fly') { Object.assign(CL, { d: 0, v: 0.5, lat: 0, vert: 0, latV: 0, roll: 0, yawPrev: null }); ptr.x = steer; ptr.y = 0; for (let k = 0, tt = 0; CL.d < d && k < 9000; k++, tt += 1 / 60) flyStep(tt, 1 / 60); CL.mode = 'fly'; }
     updateAct(); showOverview(mode === 'black'); setFade(mode === 'black' ? 1 : 0); return window.__snap();
   };
+  window.__proj = (x, y, z) => { cam.updateMatrixWorld(); const v = plat.group.localToWorld(new THREE.Vector3(x, y, z)).project(cam); return [Math.round((v.x + 1) / 2 * W), Math.round((1 - v.y) / 2 * H), v.z < 1]; }; // test helper: platform point to screen
   window.__clState = () => ({ mode: CL.mode, c: CL.c, d: CL.d, len: cliff.flightLen, run: cliff.runLen, v: CL.v, roll: CL.roll, gates: cliff.gates.map(g => Math.round(g.d)) });
   // Step the scene forward in time without the animation loop (for checking effects in tests).
   window.__run = (ms) => { cur = target(); lastS = cur.s; const t1 = performance.now(); for (let k = 0; k <= ms; k += 16) place(cur, t1 + k, 0.016, 1); updateBar(anchors, seg, segU); draw(); };

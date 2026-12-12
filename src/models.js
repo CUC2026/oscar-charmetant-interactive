@@ -409,7 +409,133 @@ export function buildPlatform(K) {
   for (const x of [-0.38, 0.38]) bench.add(new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.2, 0.2), K.MAT.steel).translateX(x).translateY(0.1));
   bench.position.set(-7.4, 0.27, 2.45); g.add(bench);
   const light = new THREE.PointLight(0xfff0d8, 4.5, 9, 1.4); light.position.set(-5, 2.2, 1.9); g.add(light);
-  return { group: g, top: 0.27 };
+  const extra = buildStationLife(K, g);
+  return { group: g, top: 0.27, update: extra.update };
+}
+
+// ---------- what makes the first stop his: three flags, a station sign, three city clocks, a well-travelled suitcase ----------
+function flagTex(kind) {
+  return canvasTex(256, 168, (c, w, h) => {
+    if (kind === 'fr') { ['#0055a4', '#ffffff', '#ef4135'].forEach((col, i) => { c.fillStyle = col; c.fillRect(i * w / 3, 0, w / 3 + 1, h); }); return; }
+    if (kind === 'us') {
+      for (let i = 0; i < 13; i++) { c.fillStyle = i % 2 ? '#ffffff' : '#b22234'; c.fillRect(0, i * h / 13, w, h / 13 + 1); }
+      const cw = w * 0.4, ch = h * 7 / 13; c.fillStyle = '#3c3b6e'; c.fillRect(0, 0, cw, ch);
+      c.fillStyle = '#fff';
+      for (let r = 0; r < 9; r++) for (let k = 0; k < (r % 2 ? 5 : 6); k++) { c.beginPath(); c.arc(cw / 12 * (r % 2 ? 2 : 1) + k * cw / 6, ch / 10 * (r + 1), 2.6, 0, Math.PI * 2); c.fill(); }
+      return;
+    }
+    // Australia: Union Jack canton, Commonwealth Star, Southern Cross
+    c.fillStyle = '#012169'; c.fillRect(0, 0, w, h);
+    const uw = w / 2, uh = h / 2;
+    c.save(); c.beginPath(); c.rect(0, 0, uw, uh); c.clip();
+    c.strokeStyle = '#fff'; c.lineWidth = uh * 0.2; c.beginPath(); c.moveTo(0, 0); c.lineTo(uw, uh); c.moveTo(uw, 0); c.lineTo(0, uh); c.stroke();
+    c.strokeStyle = '#c8102e'; c.lineWidth = uh * 0.07; c.beginPath(); c.moveTo(0, 0); c.lineTo(uw, uh); c.moveTo(uw, 0); c.lineTo(0, uh); c.stroke();
+    c.fillStyle = '#fff'; c.fillRect(uw / 2 - uh * 0.17, 0, uh * 0.34, uh); c.fillRect(0, uh / 2 - uh * 0.17, uw, uh * 0.34);
+    c.fillStyle = '#c8102e'; c.fillRect(uw / 2 - uh * 0.1, 0, uh * 0.2, uh); c.fillRect(0, uh / 2 - uh * 0.1, uw, uh * 0.2);
+    c.restore();
+    const star = (x, y, r, n = 7) => { c.beginPath(); for (let i = 0; i < n * 2; i++) { const a = -Math.PI / 2 + i * Math.PI / n, rr = i % 2 ? r * 0.45 : r; c.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } c.closePath(); c.fill(); };
+    c.fillStyle = '#fff'; star(uw / 2, h * 0.75, h * 0.13);
+    star(w * 0.75, h * 0.83, h * 0.07); star(w * 0.62, h * 0.43, h * 0.07); star(w * 0.75, h * 0.17, h * 0.07); star(w * 0.86, h * 0.36, h * 0.07); star(w * 0.81, h * 0.53, h * 0.04, 5);
+  });
+}
+function buildStationLife(K, g) {
+  const updaters = [], TOP = 0.27;
+  // three flags on poles, waving
+  // across the track, above the train, so they fly in the open sky beside the intro card
+  const FZ = -1.15, PH = 2.5;
+  const flags = [['fr', -5.3], ['au', -5.95], ['us', -6.6]].map(([kind, x]) => {
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.022, PH, 8), K.MAT.steel); pole.position.set(x, PH / 2, FZ); pole.castShadow = true; g.add(pole);
+    const cap = new THREE.Mesh(new THREE.SphereGeometry(0.03, 10, 8), new THREE.MeshStandardMaterial({ color: 0xd8b25a, metalness: 0.7, roughness: 0.35 })); cap.position.set(x, PH + 0.01, FZ); g.add(cap);
+    const W = 0.6, H = 0.4, geo = new THREE.PlaneGeometry(W, H, 18, 8);
+    geo.translate(W / 2, 0, 0); // hinge at the pole; the flag flies away from the track
+    const base = geo.attributes.position.array.slice();
+    const mat = new THREE.MeshStandardMaterial({ map: flagTex(kind), side: THREE.DoubleSide, roughness: 0.75, emissive: 0xffffff, emissiveMap: flagTex(kind), emissiveIntensity: 0.12 });
+    const flag = new THREE.Mesh(geo, mat); flag.castShadow = true;
+    flag.position.set(x, PH - 0.22, FZ); flag.rotation.y = Math.PI / 2; // facing the platform
+    g.add(flag);
+    const ph = x * 3.1;
+    updaters.push((t) => {
+      const a = geo.attributes.position.array;
+      for (let i = 0; i < a.length; i += 3) {
+        const u = base[i] / W; // 0 at the pole, 1 at the free end
+        a[i + 2] = Math.sin(base[i] * 13 - t * 4.2 + ph) * 0.035 * u + Math.sin(base[i] * 7 + base[i + 1] * 9 - t * 2.6 + ph) * 0.015 * u;
+        a[i + 1] = base[i + 1] - 0.02 * u * u;
+      }
+      geo.attributes.position.needsUpdate = true; geo.computeVertexNormals();
+    });
+    return flag;
+  });
+  // the station sign: his name, the three lines, platform 1; three clocks underneath
+  const totem = new THREE.Group(); totem.position.set(-5.0, TOP, 2.8); totem.rotation.y = Math.PI / 2 - 0.3; g.add(totem); // turned a little toward the opening view
+  for (const z of [-0.43, 0.43]) { const post = new THREE.Mesh(new THREE.BoxGeometry(0.035, 1.52, 0.035), K.MAT.steel); post.position.set(z, 0.76, 0); post.castShadow = true; totem.add(post); }
+  const signTex = canvasTex(512, 168, (c, w, h) => {
+    c.fillStyle = '#123a8c'; c.fillRect(0, 0, w, h);
+    c.fillStyle = '#fff'; c.fillRect(0, 10, w, 4); c.fillRect(0, h - 14, w, 4);
+    c.font = '600 46px "Heros","Helvetica Neue",Arial,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('Oscar Charmetant', w / 2, 66, w - 40);
+    const dots = [['#00933C', 'S'], ['#FF6319', 'B'], ['#0039A6', 'C']];
+    c.font = '700 22px "Heros","Helvetica Neue",Arial,sans-serif';
+    dots.forEach(([col, l], i) => { const x = w / 2 - 92 + i * 38; c.fillStyle = col; c.beginPath(); c.arc(x, 122, 15, 0, Math.PI * 2); c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 2; c.stroke(); c.fillStyle = '#fff'; c.fillText(l, x, 123); });
+    c.font = '500 24px "Heros","Helvetica Neue",Arial,sans-serif'; c.textAlign = 'left'; c.fillText('Platform 1', w / 2 + 28, 123);
+  });
+  const signMat = new THREE.MeshStandardMaterial({ map: signTex, emissive: 0xffffff, emissiveMap: signTex, emissiveIntensity: 0.35, roughness: 0.4, metalness: 0.1 });
+  const sign = new THREE.Mesh(new THREE.BoxGeometry(1.02, 0.335, 0.03), [K.MAT.steel, K.MAT.steel, K.MAT.steel, K.MAT.steel, signMat, signMat]);
+  sign.position.set(0, 1.38, 0); totem.add(sign);
+  // clocks: Brisbane, Paris, New York, on the real time in each city
+  const cities = [['Brisbane', 'Australia/Brisbane'], ['Paris', 'Europe/Paris'], ['New York', 'America/New_York']];
+  const hands = [];
+  cities.forEach(([name, tz], i) => {
+    const cx = (i - 1) * 0.34;
+    const face = canvasTex(160, 196, (c, w) => {
+      c.fillStyle = '#0d1424'; c.fillRect(0, 0, w, 196);
+      c.fillStyle = '#f5f2ea'; c.beginPath(); c.arc(80, 80, 72, 0, Math.PI * 2); c.fill();
+      c.strokeStyle = '#151a26'; c.lineWidth = 6; c.stroke();
+      for (let k = 0; k < 12; k++) { const a = k * Math.PI / 6; c.lineWidth = k % 3 ? 3 : 6; c.beginPath(); c.moveTo(80 + Math.sin(a) * 58, 80 - Math.cos(a) * 58); c.lineTo(80 + Math.sin(a) * 66, 80 - Math.cos(a) * 66); c.stroke(); }
+      c.fillStyle = '#fff'; c.font = '600 24px "Heros","Helvetica Neue",Arial,sans-serif'; c.textAlign = 'center'; c.fillText(name, 80, 182);
+    });
+    const fm = new THREE.MeshStandardMaterial({ map: face, emissive: 0xffffff, emissiveMap: face, emissiveIntensity: 0.4, roughness: 0.5 });
+    for (const s of [1, -1]) {
+      const plate = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.3675), fm); plate.position.set(cx, 0.98, s * 0.018); if (s < 0) plate.rotation.y = Math.PI; totem.add(plate);
+      const mk = (len, wid, col) => { const h = new THREE.Mesh(new THREE.BoxGeometry(wid, len, 0.004), new THREE.MeshBasicMaterial({ color: col })); h.geometry.translate(0, len / 2 - 0.01, 0); const pivot = new THREE.Group(); pivot.position.set(cx, 0.98 + 0.3675 / 2 - 0.3 * 80 / 160 * 0.3675 / 0.3 * 0 - 0.0, s * 0.021); pivot.add(h); if (s < 0) pivot.rotation.y = Math.PI; totem.add(pivot); return pivot; };
+      // the dial centre sits 80px down a 196px-tall face
+      const cyLocal = 0.98 + 0.3675 / 2 - 0.3675 * 80 / 196;
+      const hh = mk(0.072, 0.012, 0x151a26), mh = mk(0.105, 0.008, 0x151a26), sh = mk(0.11, 0.003, 0xd8312a);
+      for (const pv of [hh, mh, sh]) pv.position.y = cyLocal;
+      hands.push({ tz, hh, mh, sh, s });
+    }
+  });
+  const box = new THREE.Mesh(new THREE.BoxGeometry(1.04, 0.42, 0.034), new THREE.MeshStandardMaterial({ color: 0x0d1424, roughness: 0.6 })); box.position.set(0, 0.98, 0); totem.add(box);
+  const fmt = (tz) => { try { return new Intl.DateTimeFormat('en-GB', { timeZone: tz, hour: 'numeric', minute: 'numeric', second: 'numeric', hour12: false }); } catch (e) { return null; } };
+  const fmts = new Map(cities.map(([, tz]) => [tz, fmt(tz)]));
+  let lastSec = -1;
+  updaters.push(() => {
+    const now = new Date(), sec = now.getSeconds(); if (sec === lastSec) return; lastSec = sec;
+    for (const h of hands) {
+      const f = fmts.get(h.tz); let H = now.getHours(), M = now.getMinutes(), S = sec;
+      if (f) { const parts = Object.fromEntries(f.formatToParts(now).map(p2 => [p2.type, p2.value])); H = +parts.hour % 24; M = +parts.minute; S = +parts.second; }
+      const dir = h.s; // the back faces are mirrored
+      h.hh.rotation.z = -dir * ((H % 12) + M / 60) * Math.PI / 6; h.mh.rotation.z = -dir * (M + S / 60) * Math.PI / 30; h.sh.rotation.z = -dir * S * Math.PI / 30;
+    }
+  });
+  // a well-travelled suitcase by the bench, covered in stickers
+  const stick = canvasTex(256, 192, (c, w, h) => {
+    c.fillStyle = '#7a2a2a'; c.fillRect(0, 0, w, h);
+    const s = [['#0055a4', '#fff', '#ef4135'], ['#012169', '#c8102e', '#fff'], ['#b22234', '#fff', '#3c3b6e'], ['#00933C', '#fccc0a', '#fff'], ['#ff6319', '#fff', '#0039a6']];
+    const r = (k) => (Math.sin(k * 91.7) * 43758.5) % 1;
+    for (let k = 0; k < 9; k++) {
+      const [a, b2, c3] = s[k % s.length], x = 18 + (k % 3) * 80 + Math.abs(r(k)) * 14, y = 16 + Math.floor(k / 3) * 60 + Math.abs(r(k + 9)) * 10;
+      c.save(); c.translate(x + 30, y + 20); c.rotate((Math.abs(r(k + 3)) - 0.5) * 0.6);
+      if (k % 2) { c.fillStyle = a; c.beginPath(); c.arc(0, 0, 22, 0, Math.PI * 2); c.fill(); c.fillStyle = b2; c.beginPath(); c.arc(0, 0, 13, 0, Math.PI * 2); c.fill(); c.fillStyle = c3; c.beginPath(); c.arc(0, 0, 5, 0, Math.PI * 2); c.fill(); }
+      else { c.fillStyle = a; c.fillRect(-30, -18, 20, 36); c.fillStyle = b2; c.fillRect(-10, -18, 20, 36); c.fillStyle = c3; c.fillRect(10, -18, 20, 36); c.strokeStyle = '#fff'; c.lineWidth = 3; c.strokeRect(-30, -18, 60, 36); }
+      c.restore();
+    }
+  });
+  const caseMat = new THREE.MeshStandardMaterial({ map: stick, roughness: 0.6 }), plain = new THREE.MeshStandardMaterial({ color: 0x6a2424, roughness: 0.6 });
+  const suit = new THREE.Group(); suit.position.set(-3.3, TOP, 2.05); suit.rotation.y = 0.9; g.add(suit);
+  const shell = new THREE.Mesh(new RoundedBoxGeometry(0.22, 0.3, 0.1, 3, 0.02), [plain, plain, plain, plain, caseMat, caseMat]); shell.position.y = 0.17; shell.castShadow = true; suit.add(shell);
+  const handle = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.012, 0.012), K.MAT.steel); handle.position.y = 0.42; suit.add(handle);
+  for (const x of [-0.045, 0.045]) { const rod = new THREE.Mesh(new THREE.BoxGeometry(0.01, 0.1, 0.01), K.MAT.steel); rod.position.set(x, 0.37, 0); suit.add(rod); }
+  for (const x of [-0.08, 0.08]) { const wh = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.012, 10), K.MAT.dark || K.MAT.steel); wh.rotation.x = Math.PI / 2; wh.position.set(x, 0.014, 0.04); suit.add(wh); }
+  return { update: (t) => { for (const f of updaters) f(t); } };
 }
 
 // ---------- people: jointed low-poly figures that can stand, sit, read and hold things ----------
