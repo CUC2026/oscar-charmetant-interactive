@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Oscar Charmetant</title>
+<meta name="claude:search" content="A personal website built as a 3D night-time train ride with optional lo-fi music and train sounds. It opens in first person on a station platform under a departure board; a scroll walks you onto a silver train past seated passengers to a seat, the doors close, and a Start the ride button sends the train through a night city to thirteen coloured stations. Stops have tappable models, such as a bakery beside a supermarket, a marathon finish line with fireworks, a small New York skyline and a football stadium, lit frames showing the owner&#39;s photos, and buttons that open photos, a resume and project previews. A Work page lists coursework, work projects and photo sets like a departures board.">
+<meta name="theme-color" content="#000000">
+<meta name="description" content="On Brisbane City FC’s media team for 2027, heading for the business side of the game.">
+<style>
+/* VOICE  personal and exact, like transit signage: few words, every one about Oscar
+   IDEA   a night train through Oscar's years: board on the platform, ride from 2017 to today, then on to the planned stops
+   PICTURE full-bleed 3D night city; the train flies between stops with wind and speed lines; every stop has its own colour and a model you can tap
+   COLOUR night #0A1222, lit black signs, one colour per stop, the three line colours from the 1972 New York diagram
+   TYPE   Helvetica Neue (Heros as fallback), regular and medium, as on the station signs
+   LAYOUT laptop: scene full-bleed, signs in the left column; phone: scene on top, signs at the bottom */
+/*__FONTS__*/
+:root{color-scheme:dark;--night:#0a1222;--panel:#0f1729;--ink:#eef2f8;--mute:#9aa7bf;--edge:rgba(255,255,255,.2);--s:#00933C;--b:#FF6319;--c:#0039A6;--plan:#7d8aa6;--gut:max(5vw,16px);--bar:80px;--font:"Helvetica Neue","Heros",Helvetica,Arial,sans-serif}
+@media (max-width:599px){:root{--bar:70px}}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%;scroll-padding-top:var(--bar)}
+@media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+body{margin:0;background:var(--night);color:var(--ink);font:400 17px/1.5 var(--font);overflow-x:clip;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+.nw{white-space:nowrap}
+a:focus-visible,button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.bar{--stop:#f5f5f5;position:fixed;top:0;left:0;right:0;z-index:5;height:var(--bar);background:rgba(0,0,0,.985);color:#fff;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px var(--gut) 22px}
+.bar::before{content:"";position:absolute;left:0;right:0;top:7px;height:2px;background:#fff}
+.now{display:flex;align-items:center;gap:13px;flex:1}
+.sdot{flex:none;width:26px;height:26px;border-radius:50%;background:var(--stop);box-shadow:0 0 18px 1px var(--stop)}
+.said{display:grid;line-height:1.12}
+.state{font-size:13px;color:#aeb8cc}
+.name{font-size:25px;font-weight:500;letter-spacing:-.01em;color:var(--stop);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@keyframes roll{from{transform:translateY(.55em);opacity:0}to{transform:none;opacity:1}}
+@keyframes pop{from{transform:scale(.4)}to{transform:none}}
+.flip .name{animation:roll .5s cubic-bezier(.2,.7,.2,1)}
+.flip .state{animation:roll .5s cubic-bezier(.2,.7,.2,1)}
+.flip .sdot{animation:pop .5s cubic-bezier(.3,1.6,.5,1)}
+.contact{display:flex;flex:none;white-space:nowrap}
+.contact a{display:inline-flex;align-items:center;min-height:44px;padding:0 10px;text-decoration:none}
+.contact a:hover{text-decoration:underline;text-underline-offset:4px}
+.contact a:last-child{padding-right:0}
+.contact .short{display:none}
+.snd{display:inline-flex;align-items:center;gap:6px;min-width:44px;min-height:44px;padding:0 8px;margin-right:4px;font:inherit;color:#fff;background:transparent;border:0;cursor:pointer}
+.snd svg{width:22px;height:22px}
+.snd .x{display:none}
+.snd[aria-pressed="false"] .w1,.snd[aria-pressed="false"] .w2{display:none}
+.snd[aria-pressed="false"] .x{display:inline}
+.eq{display:none;align-items:flex-end;gap:2px;height:14px}
+.eq i{width:3px;height:100%;background:#fff;border-radius:1px;transform-origin:bottom;animation:eq 1s ease-in-out infinite}
+.eq i:nth-child(2){animation-delay:-.4s}.eq i:nth-child(3){animation-delay:-.7s}
+.snd[aria-pressed="true"] .eq{display:inline-flex}
+@keyframes eq{0%,100%{transform:scaleY(.3)}50%{transform:scaleY(1)}}
+.home .who{visibility:hidden}
+.line{position:absolute;left:var(--gut);right:var(--gut);bottom:11px;height:2px;background:rgba(255,255,255,.18)}
+.ticks a{position:absolute;top:1px;width:24px;height:24px;transform:translate(-50%,-50%);display:grid;place-items:center;outline-offset:-2px}
+.ticks a::after{content:"";width:8px;height:8px;border-radius:50%;background:var(--c);transition:transform .2s}
+.ticks a.p::after{background:#000;box-shadow:inset 0 0 0 2px var(--c)}
+.ticks a:hover::after{transform:scale(1.6)}
+.pos{position:absolute;top:1px;left:0;width:16px;height:16px;border-radius:50%;border:2.5px solid #fff;background:rgba(0,0,0,.5);transform:translate(-50%,-50%);pointer-events:none;box-shadow:0 0 12px rgba(255,255,255,.55)}
+@media (max-width:599px){.bar{gap:10px;padding:10px var(--gut) 20px}.now{gap:10px}.sdot{width:20px;height:20px}.name{font-size:20px}.state{font-size:12px}.contact .long{display:none}.contact .short{display:inline-flex}}
+</style>
+<header class="bar home">
+  <div class="now" aria-hidden="true">
+    <span class="sdot"></span>
+    <span class="said"><span class="state">Now boarding</span><span class="name">Oscar Charmetant</span></span>
+  </div>
+  <nav class="contact" aria-label="Contact">
+    <button type="button" class="snd" data-sound aria-pressed="false" aria-label="Sound"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 7.5h3l4-3.5v12l-4-3.5h-3z" fill="currentColor"/><path class="w1" d="M13.2 7.3a3.6 3.6 0 0 1 0 5.4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path class="w2" d="M15.4 5.2a6.6 6.6 0 0 1 0 9.6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path class="x" d="M13.5 7.5l5 5M18.5 7.5l-5 5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span class="eq" aria-hidden="true"><i></i><i></i><i></i></span></button>
+    <a class="who long" href="#top">Oscar Charmetant</a>
+    <a href="#work">Work</a>
+    <a class="long" href="mailto:oscarcharmetant@gmail.com">Email</a>
+    <a class="long" href="https://www.instagram.com/oct_visuals/">@oct_visuals</a>
+    <a class="short" href="#contact">Contact</a>
+  </nav>
+  <nav class="line" aria-label="Stops"><span class="ticks"></span><span class="pos" aria-hidden="true"></span></nav>
+</header>
+
+<style>
+#scene{position:fixed;inset:0;width:100%;height:100%;display:block;z-index:0;opacity:0;transition:opacity .6s ease}
+.ready #scene{opacity:1}
+#tags{position:fixed;inset:0;z-index:1;pointer-events:none;overflow:hidden}
+.tag{position:absolute;left:0;top:0;font-size:14px;line-height:1.2;white-space:nowrap;color:var(--ink);padding:5px 10px 4px 8px;background:rgba(8,12,24,.78);border-radius:999px;box-shadow:0 0 0 1px rgba(255,255,255,.12)}
+.tag::before{content:"";display:inline-block;width:8px;height:8px;margin-right:6px;border-radius:50%;background:var(--stop);vertical-align:1px}
+.tag.plan{color:var(--mute)}
+.tag.here{background:#fff;color:#000;text-shadow:none;padding:6px 11px 5px;border-radius:999px;font-weight:500}
+.tag.here::before{display:none}
+.flatmap{display:none}
+.flat #scene,.flat #tags{display:none}
+main{position:relative;z-index:2;padding-top:var(--bar)}
+#goals{position:fixed;inset:0;z-index:1;pointer-events:none;overflow:hidden;opacity:0;transition:opacity .7s ease}
+#goals.on{opacity:1}
+.goal{position:absolute;left:0;top:0;margin-top:calc(-1 * (var(--stem) + var(--lift,0px)));display:grid;gap:3px;width:max-content;max-width:250px;padding:10px 13px 11px;color:#fff;font-size:13px;line-height:1.3;background:rgba(18,12,30,.74);-webkit-backdrop-filter:blur(14px) saturate(1.3);backdrop-filter:blur(14px) saturate(1.3);border:1px solid rgba(255,255,255,.2);border-top:3px dashed var(--c);border-radius:4px;transition:opacity .35s ease}
+.goal::after{content:"";position:absolute;left:50%;top:100%;width:1.5px;height:calc(var(--stem) + var(--lift,0px));background:linear-gradient(rgba(255,255,255,.8),rgba(255,255,255,.2))}
+.goal::before{content:"";position:absolute;left:calc(50% - 3.5px);top:calc(100% + var(--stem) + var(--lift,0px) - 3.5px);width:7px;height:7px;border-radius:50%;background:#fff;box-shadow:0 0 10px #fff}
+.goal b{font-size:16px;font-weight:500;letter-spacing:-.01em}
+.g-w{color:#e6dcef}
+.g-t{color:#d2cbe0}
+.goal.off{opacity:0}
+@media (max-width:899px){.goal{max-width:190px;padding:8px 10px 9px}.goal b{font-size:15px}.goal .g-t{display:none}}
+#fade{position:fixed;inset:0;z-index:1;background:#000;opacity:0;pointer-events:none}
+.flycap{position:fixed;clip-path:inset(50%);width:1px!important;height:1px;overflow:hidden;z-index:4;left:50%;top:calc(var(--bar) + 18px);display:grid;gap:3px;width:max-content;max-width:min(420px,calc(100vw - 32px));padding:12px 16px 13px;color:#fff;font-size:15px;line-height:1.35;text-align:center;background:rgba(18,12,30,.72);-webkit-backdrop-filter:blur(14px) saturate(1.3);backdrop-filter:blur(14px) saturate(1.3);border:1px solid rgba(255,255,255,.2);border-top:3px dashed var(--c,#fff);border-radius:4px;pointer-events:none;opacity:0;transform:translate(-50%,-8px);transition:opacity .5s ease,transform .5s ease}
+.flycap.in{opacity:1;transform:translate(-50%,0)}
+.flycap b{font-size:21px;font-weight:500;letter-spacing:-.01em}
+.flycap .g-w{color:#e6dcef}
+.flycap .g-t{color:#d2cbe0;font-size:14px}
+@media (min-width:900px){.flycap{left:auto;right:var(--gut);transform:translate(0,-8px)}.flycap.in{transform:none}}
+.flat .flycap,.in-work .flycap{display:none!important}
+.overview{position:fixed;z-index:4;top:calc(var(--bar) + 26px);right:var(--gut);width:min(440px,calc(100vw - 2 * var(--gut)));max-height:calc(100svh - var(--bar) - 160px);overflow:auto;color:#fff;opacity:0;transform:translateY(10px);transition:opacity .7s ease .2s,transform .7s ease .2s}
+.overview.in{opacity:1;transform:none}
+.overview h2{margin:0 0 14px;font-size:30px;font-weight:500;letter-spacing:-.02em}
+.overview h3{margin:20px 0 10px;font-size:15px;font-weight:500;color:#aeb8cc}
+.overview ol{list-style:none;margin:0;padding:0 0 0 14px;border-left:2px solid rgba(255,255,255,.35);display:grid;gap:10px}
+.overview .ov-next{border-left-style:dashed}
+.overview li{position:relative}
+.overview li::before{content:"";position:absolute;left:-21px;top:6px;width:12px;height:12px;border-radius:50%;background:var(--c);box-shadow:0 0 0 2px #000}
+.overview .ov-next li::before{background:#000;box-shadow:inset 0 0 0 2.5px var(--c),0 0 0 2px #000}
+.overview a{display:grid;gap:1px;text-decoration:none}
+.overview a:hover b{text-decoration:underline;text-underline-offset:3px}
+.overview b{font-size:16px;font-weight:500}
+.overview span{font-size:13px;color:#aeb8cc}
+@media (max-width:899px){.overview{top:calc(var(--bar) + 14px);left:16px;right:16px;width:auto;max-height:calc(var(--ovh, 50svh))}.overview h2{font-size:22px;margin-bottom:10px}.overview ol{gap:6px}.overview b{font-size:15px}.overview span{display:none}.overview li::before{top:5px}}
+.flat .overview,.in-work .overview{display:none!important}
+.ticket{position:fixed;z-index:4;right:var(--gut);bottom:22px;display:grid;gap:8px;padding:10px 16px 12px;background:#f4ecdc;color:#1d2230;border-radius:5px;box-shadow:0 12px 30px rgba(0,0,0,.45);pointer-events:none;opacity:0;transform:translateY(12px);transition:opacity .5s ease,transform .5s ease;-webkit-mask:radial-gradient(circle at 0 50%,transparent 6px,#000 6.5px) left/51% 100% no-repeat,radial-gradient(circle at 100% 50%,transparent 6px,#000 6.5px) right/51% 100% no-repeat;mask:radial-gradient(circle at 0 50%,transparent 6px,#000 6.5px) left/51% 100% no-repeat,radial-gradient(circle at 100% 50%,transparent 6px,#000 6.5px) right/51% 100% no-repeat}
+.tk-on .ticket{opacity:1;transform:none}
+.tk-on.at-cliff .ticket{opacity:0;transform:translateY(12px);transition-delay:2.8s}
+.tk-h{margin:0;display:flex;justify-content:space-between;gap:16px;font-size:12px;line-height:1.2}
+.tk-a{font-weight:600}
+.tk-b{color:#5d6170}
+.ticket.full .tk-b{color:#1d2230;font-weight:600}
+.tk-s{list-style:none;margin:0;padding:0;display:flex;gap:7px}
+.tk-s li{width:19px;height:19px;border-radius:50%;border:1.5px dashed rgba(29,34,48,.32);display:grid;place-items:center}
+.tk-s li i{width:17px;height:17px;border-radius:50%;background:var(--c);box-shadow:inset 0 0 0 2px rgba(255,255,255,.4),0 0 0 1px rgba(0,0,0,.08);opacity:0;transform:scale(.6) rotate(-12deg)}
+.tk-s li.on{border-color:transparent}
+.tk-s li.on i{opacity:.9;transform:rotate(-8deg)}
+.tk-s li.fresh i{animation:stamp .45s cubic-bezier(.2,.9,.3,1.2)}
+@keyframes stamp{0%{opacity:0;transform:scale(2.8) rotate(-34deg)}60%{opacity:1;transform:scale(.86) rotate(-5deg)}100%{opacity:.9;transform:rotate(-8deg)}}
+.ticket.bump{animation:tk .45s ease}
+@keyframes tk{30%{transform:translateY(2px) rotate(-1.2deg)}}
+@media (max-width:899px){.ticket{top:calc(var(--bar) + 10px);bottom:auto;right:10px;padding:7px 11px 8px;gap:5px}.tk-a{display:none}.tk-h{font-size:11px}.tk-s{gap:4px}.tk-s li{width:15px;height:15px}.tk-s li i{width:13px;height:13px}}
+.act{position:fixed;z-index:4;left:50%;bottom:calc(7svh + env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;justify-content:center;gap:10px;width:max-content;max-width:calc(100vw - 24px);opacity:0;transform:translate(-50%,12px);transition:opacity .5s ease,transform .5s ease;pointer-events:none}
+.act.in{opacity:1;transform:translate(-50%,0)}
+.act button{pointer-events:auto;display:inline-flex;align-items:center;gap:10px;min-height:54px;padding:0 26px 0 22px;font:inherit;font-size:18px;font-weight:500;letter-spacing:-.01em;color:#000;background:#fff;border:0;border-radius:999px;cursor:pointer;box-shadow:0 12px 36px rgba(0,0,0,.45);white-space:nowrap}
+.act [hidden]{display:none!important}
+.act .a2{color:#fff;background:rgba(0,0,0,.55);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.8)}
+.act svg{width:20px;height:20px;flex:none}
+.flat .ticket,.flat .act,.flat #goals,.in-work .ticket,.in-work .act,.in-work #goals{display:none!important}
+@media (prefers-reduced-motion:reduce){.act,.ticket{transition:none;transform:translate(-50%,0)}.ticket{transform:none}}
+</style>
+<canvas id="scene" aria-hidden="true"></canvas>
+<div id="tags" aria-hidden="true"></div>
+<div id="goals" aria-hidden="true"></div>
+<div id="fade" aria-hidden="true"></div>
+<section class="overview" id="overview" hidden aria-label="The line so far"><h2>The line so far</h2><ol class="ov-done"></ol><h3>Next</h3><ol class="ov-next"></ol></section>
+<div class="runbar" id="runbar" aria-hidden="true"><i></i></div>
+<div class="toast" id="toast" role="status"></div>
+<div class="flycap" id="flycap" aria-live="polite"><b></b><span class="g-w"></span><span class="g-t"></span></div>
+<div class="ticket" id="ticket" aria-hidden="true"></div>
+<div class="act" id="act" hidden><button type="button" class="a1"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4.5L2.5 13.5h15z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M10 13.5v2.8M7.6 16.3h4.8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg><span>Put on the glider</span></button><button type="button" class="a2" hidden><span>Back to the cliff</span></button><button type="button" class="a2 a3" hidden><span>Back to the start</span></button></div>
+
+<main>
+
+<style>
+.bul{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;color:#fff;font-weight:700;font-size:15px;line-height:1;flex:none}
+.bul.s{background:var(--s)}
+.bul.b{background:var(--b)}
+.bul.c{background:var(--c)}
+.plate{position:relative;background:#000;color:#fff;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:21px 16px 13px 18px;border-bottom:6px solid var(--stop)}
+.plate::before{content:"";position:absolute;left:0;right:0;top:7px;height:2px;background:#fff}
+.plate h1,.plate h2{margin:0;font-size:26px;line-height:1.1;font-weight:500;letter-spacing:-.01em}
+.buls{display:flex;gap:5px;flex:none}
+.copy{padding:14px 18px 18px}
+.ev{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.chip{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px 0 12px;font:inherit;font-size:15px;line-height:1.2;color:#fff;background:transparent;border:1.5px solid rgba(255,255,255,.75);border-radius:999px;text-decoration:none;cursor:pointer}
+.chip svg{width:18px;height:18px;flex:none}
+.chip em{font-style:normal;font-size:13px;color:var(--mute)}
+.chip:hover{background:#fff;color:#000}
+.chip:hover em{color:#3a4458}
+.copy p{margin:0}
+
+.hero{--hgap:5vh;min-height:100svh;padding:var(--hgap) var(--gut) 0}
+html.locked,html.locked body{overflow:hidden;overscroll-behavior:none}
+.startride{position:fixed;z-index:4;left:0;right:0;bottom:calc(7svh + env(safe-area-inset-bottom));display:flex;justify-content:center;pointer-events:none;opacity:0;transform:translateY(12px);transition:opacity .6s ease,transform .6s ease}
+.startride.in{opacity:1;transform:none}
+.startride button{pointer-events:auto;display:inline-flex;align-items:center;gap:10px;min-height:54px;padding:0 28px 0 22px;font:inherit;font-size:18px;font-weight:500;letter-spacing:-.01em;color:#000;background:#fff;border:0;border-radius:999px;cursor:pointer;box-shadow:0 12px 36px rgba(0,0,0,.5)}
+.startride svg{width:18px;height:18px;flex:none}
+.flat .startride,.in-work .startride{display:none!important}
+.nudge{position:fixed;z-index:4;left:50%;bottom:calc(7svh + env(safe-area-inset-bottom));display:flex;align-items:center;gap:12px;padding:12px 24px 12px 16px;background:#000;color:#fff;border-radius:999px;box-shadow:0 0 0 1px rgba(255,255,255,.22),0 12px 36px rgba(0,0,0,.5);font-size:18px;line-height:1;white-space:nowrap;pointer-events:none;opacity:0;transform:translate(-50%,12px);transition:opacity .5s ease,transform .5s ease}
+.nudge.in{opacity:1;transform:translate(-50%,0)}
+.nudge::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:0 0 0 1.5px #fff;opacity:0;animation:n-ring 2.4s ease-out infinite}
+@keyframes n-ring{0%{opacity:.7;transform:scale(1)}70%,100%{opacity:0;transform:scale(1.12,1.35)}}
+.nudge b{font-weight:600}
+.n-to{color:#c9d2e3}
+.n-glyph{display:grid;width:24px;height:34px}
+.n-glyph svg{grid-area:1/1;width:100%;height:100%;overflow:visible}
+.g-swipe,.w-swipe,.g-side{display:none}
+.nudge[data-kind=side] .n-glyph{width:38px;height:26px}
+.nudge[data-kind=side] .g-wheel,.nudge[data-kind=side] .g-swipe{display:none!important}
+.nudge[data-kind=side] .g-side{display:block}
+.g-hold{display:none}
+.nudge[data-kind=tap] .g-wheel,.nudge[data-kind=tap] .g-swipe,.nudge[data-kind=hold] .g-wheel,.nudge[data-kind=hold] .g-swipe{display:none!important}
+.nudge[data-kind=tap] .g-hold,.nudge[data-kind=hold] .g-hold{display:block}
+.nudge[data-kind=tap] .n-glyph,.nudge[data-kind=hold] .n-glyph{width:28px;height:28px}
+.nudge .hr{transform-origin:15px 15px;animation:n-ring2 1.4s ease-out infinite}
+.nudge[data-kind=hold] .hr{animation:n-fill 1.6s ease-in-out infinite}
+@keyframes n-ring2{0%{transform:scale(.5);opacity:1}100%{transform:scale(1.15);opacity:0}}
+@keyframes n-fill{0%,100%{transform:scale(.55)}50%{transform:scale(1)}}
+.runbar{position:fixed;z-index:4;left:50%;bottom:calc(7svh + env(safe-area-inset-bottom) + 70px);width:min(260px,70vw);height:8px;border-radius:999px;background:rgba(0,0,0,.6);box-shadow:0 0 0 1px rgba(255,255,255,.3);transform:translate(-50%,8px);opacity:0;transition:opacity .4s ease,transform .4s ease;pointer-events:none}
+.runbar.in{opacity:1;transform:translate(-50%,0)}
+.runbar::before{content:"";position:absolute;right:0;top:0;bottom:0;width:24%;border-radius:0 999px 999px 0;background:linear-gradient(90deg,rgba(255,255,255,.15),#fff)}
+.runbar::after{content:"Edge";position:absolute;right:0;top:-20px;font-size:12px;color:#fff;opacity:.85}
+.runbar i{position:absolute;top:50%;left:0;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;background:#fff;box-shadow:0 0 0 3px rgba(0,0,0,.5)}
+.runbar.zone i{background:#7dffb0}
+.toast{position:fixed;z-index:4;left:50%;top:38%;padding:10px 20px;border-radius:999px;background:#000;color:#fff;font-size:20px;font-weight:500;box-shadow:0 0 0 1px rgba(255,255,255,.25);transform:translate(-50%,10px);opacity:0;transition:opacity .35s ease,transform .35s ease;pointer-events:none;white-space:nowrap}
+.toast.in{opacity:1;transform:translate(-50%,0)}
+.toast.good{background:#fff;color:#000}
+#ringcaps{position:fixed;inset:0;z-index:1;pointer-events:none;overflow:hidden}
+.ringcap{opacity:0;transition:none;text-align:center}
+.flat .runbar,.flat .toast,.flat #ringcaps,.in-work .runbar,.in-work .toast,.in-work #ringcaps{display:none!important}
+.nudge .sd{animation:n-side 1.8s cubic-bezier(.45,0,.25,1) infinite}
+@keyframes n-side{0%,100%{transform:translateX(-7px)}50%{transform:translateX(7px)}}
+@media (hover:none) and (pointer:coarse){.g-swipe,.w-swipe{display:block}.w-swipe{display:inline}.g-wheel,.w-wheel{display:none}}
+.nudge .wh{animation:n-wheel 1.5s cubic-bezier(.5,0,.3,1) infinite}
+.nudge .tip{animation:n-tip 1.6s cubic-bezier(.45,0,.25,1) infinite}
+.nudge .tr{stroke-dasharray:24;animation:n-trail 1.6s cubic-bezier(.45,0,.25,1) infinite}
+@keyframes n-wheel{0%{transform:translateY(0);opacity:1}55%{transform:translateY(9px);opacity:0}56%{transform:translateY(0);opacity:0}100%{opacity:1}}
+@keyframes n-tip{0%{transform:translateY(0);opacity:0}15%{opacity:1}70%{transform:translateY(-22px);opacity:1}100%{transform:translateY(-22px);opacity:0}}
+@keyframes n-trail{0%,15%{stroke-dashoffset:-24;opacity:.45}70%{stroke-dashoffset:0;opacity:.45}100%{stroke-dashoffset:0;opacity:0}}
+.flat .nudge,.in-work .nudge{display:none!important}
+.has-modal .nudge{opacity:0}
+.flat .cue{display:none}
+@media (prefers-reduced-motion:reduce){.nudge{transition:none;transform:translate(-50%,0)}.nudge .tr{stroke-dashoffset:0;opacity:.45}.nudge .tip{transform:translateY(-11px)}}
+@media (prefers-reduced-motion:reduce){.startride{transition:none;transform:none}}
+.depart{position:fixed;z-index:3;left:50%;top:calc(var(--bar) + var(--hgap));transform:translateX(-50%);transform-origin:0 0;width:min(calc(100vw - 2 * var(--gut)),520px);background:#000;color:#fff;border-radius:4px;overflow:hidden;box-shadow:0 0 0 1px rgba(255,255,255,.16)}
+.depart.posed{left:0;top:0;will-change:transform}
+.depart .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.depart .plate{padding:26px 22px 15px}
+.depart h1{font-size:clamp(30px,2.7vw,40px);letter-spacing:-.02em}
+.depart .copy{padding:18px 22px 20px}
+.lede{font-size:clamp(20px,1.65vw,24px);line-height:1.22;font-weight:500;letter-spacing:-.01em;text-wrap:pretty}
+.facts{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:7px;color:#d9e0ec;font-size:16px;line-height:1.4}
+.facts li{position:relative;padding-left:22px}
+.facts li::before{content:"";position:absolute;left:1px;top:.42em;width:7px;height:7px;border-radius:50%;border:2px solid #fff}
+.facts a{text-underline-offset:3px}
+.legend{list-style:none;margin:18px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:8px 20px;font-size:15px}
+.legend li{display:flex;align-items:center;gap:8px}
+.legend .bul{width:22px;height:22px;font-size:13px}
+.cue{margin-top:16px!important;font-size:14px;color:var(--mute)}
+.flat .hero{min-height:calc(100svh - var(--bar));display:grid;grid-template-columns:minmax(0,500px) minmax(0,1fr);gap:40px;align-items:start;padding-bottom:6vh}
+.flat .depart{position:static;transform:none;margin:0}
+.flat .flatmap{display:block}
+.flatmap svg{display:block;width:100%;max-height:calc(100svh - 140px)}
+@media (max-width:899px){.flat .hero{grid-template-columns:minmax(0,1fr)}}
+.flat .stop{min-height:auto;padding:5vh var(--gut)}
+@media (max-width:599px){.hero{--hgap:12px}.depart .plate{padding:22px 16px 12px}.depart .copy{padding:14px 16px 16px}.depart h1{font-size:28px}.lede{font-size:19px}.facts{font-size:15px;gap:5px;margin-top:12px}.legend{margin-top:14px;gap:6px 16px;font-size:14px}.cue{margin-top:12px!important;font-size:13px}}
+</style>
+<section class="hero" id="top" data-scene="hero" style="--stop:#f5f5f5">
+  <div class="depart">
+    <header class="plate"><h1>Oscar Charmetant</h1></header>
+    <div class="copy">
+      <p class="lede">On Brisbane City FC’s media team for 2027, heading for the business side of the game.</p>
+      <ul class="facts">
+        <li>I’m an IB Diploma student in Brisbane, finishing in November&nbsp;2027.</li>
+        <li>I shoot photo and video as <a href="https://www.instagram.com/oct_visuals/">@oct_visuals</a>.</li>
+        <li>I speak English and French.</li>
+        <li>I hold French, Australian and American passports.</li>
+      </ul>
+      <ul class="legend" aria-label="Lines">
+        <li><b class="bul s" aria-hidden="true">S</b>Sport</li>
+        <li><b class="bul b" aria-hidden="true">B</b>Business</li>
+        <li><b class="bul c" aria-hidden="true">C</b>Camera</li>
+      </ul>
+      <div class="acts"><button type="button" class="chip" data-sound aria-pressed="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 7.5h3l4-3.5v12l-4-3.5h-3z" fill="currentColor"/><path d="M13.2 7.3a3.6 3.6 0 0 1 0 5.4M15.4 5.2a6.6 6.6 0 0 1 0 9.6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span class="snd-l">Play sound</span></button><button type="button" class="chip" data-open="resume"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 2.5h7l3.5 3.5v11.5H5z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 2.5V6h3.5M7.5 10h5M7.5 13h5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg><span>Resume</span></button><a class="chip" href="#work"><span>All my work</span></a></div>
+      <p class="cue">Tap the train, or anything at a stop.</p>
+    </div>
+  </div>
+  <div class="flatmap" id="flatmap" aria-hidden="true"></div>
+  <div class="nudge" id="nudge" hidden><span class="n-glyph" aria-hidden="true"><svg class="g-wheel" viewBox="0 0 26 38"><rect x="2" y="2" width="22" height="34" rx="11" fill="none" stroke="currentColor" stroke-width="2"/><path class="wh" d="M13 9v6" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg><svg class="g-hold" viewBox="0 0 30 30"><circle class="hr" cx="15" cy="15" r="12" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="15" cy="15" r="5.5" fill="currentColor"/></svg><svg class="g-side" viewBox="0 0 40 26"><path d="M5 13h30M10 8l-5 5 5 5M30 8l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><circle class="sd" cx="20" cy="13" r="3.4" fill="currentColor"/></svg><svg class="g-swipe" viewBox="0 0 26 38"><path class="tr" d="M13 31V7" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><circle class="tip" cx="13" cy="30" r="6.5" fill="currentColor"/></svg></span><span class="n-t"><b class="w-wheel">Scroll</b><b class="w-swipe">Swipe up</b> <span class="n-to">to board</span></span></div>
+  <div class="startride" id="go" hidden><button type="button"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6.5 4.2v11.6L16 10z" fill="currentColor"/></svg><span>Start the ride</span></button></div>
+</section>
+
+<style>
+.stop{min-height:92svh;display:grid;align-items:center;padding:10vh var(--gut)}
+.sign{width:min(100%,380px);background:rgba(13,19,36,.66);-webkit-backdrop-filter:blur(18px) saturate(1.3);backdrop-filter:blur(18px) saturate(1.3);border:1px solid rgba(255,255,255,.16);border-radius:4px;overflow:hidden;box-shadow:0 18px 40px rgba(0,0,0,.35)}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.sign{background:rgba(13,19,36,.94)}}
+.flat .sign{background:var(--panel)}
+.when{margin:0 0 5px!important;font-size:14px;color:var(--mute)}
+.plan .sign{border:1px dashed var(--plan);background:rgba(15,23,41,.84)}
+.plan .plate{background:transparent;color:var(--ink);border-bottom:3px dashed var(--stop)}
+.plan .plate::before{background:var(--plan)}
+.plan .bul{background:transparent;border:2.5px solid;font-size:14px}
+.plan .bul.s{color:#2fc46a}
+.plan .bul.b{color:var(--b)}
+.plan .bul.c{color:#5b8cff}
+@media (max-width:899px){.stop{align-items:end;padding:0 16px 6svh}.sign{width:100%;max-width:520px}}
+</style>
+
+<section class="stop" id="captain" data-scene="stop" data-lines="s" style="--stop:#00a651">
+  <article class="sign">
+    <header class="plate"><h2>Football captain</h2><span class="buls" role="img" aria-label="Sport line"><b class="bul s">S</b></span></header>
+    <div class="copy"><p class="when">2017–2026</p><p>I’ve played every season since 2017, and captained Toowong FC, then UQFC.</p></div>
+  </article>
+</section>
+
+<section class="stop" id="banette" data-scene="stop" data-lines="b" style="--stop:#fccc0a">
+  <article class="sign">
+    <header class="plate"><h2>Banette Rosalie</h2><span class="buls" role="img" aria-label="Business line"><b class="bul b">B</b></span></header>
+    <div class="copy"><p class="when">2024–2026</p><p>My first job: a year as a baker’s assistant in a French bakery, making <span class="nw">400–500</span>&nbsp;goods a day. Then a year at Coles.</p></div>
+  </article>
+</section>
+
+<section class="stop" id="marathon" data-scene="stop" data-lines="s" style="--stop:#ee352e">
+  <article class="sign">
+    <header class="plate"><h2>Brisbane Marathon</h2><span class="buls" role="img" aria-label="Sport line"><b class="bul s">S</b></span></header>
+    <div class="copy"><p class="when">June 2026</p><p>42.2&nbsp;km, four days after I was old enough to enter. Three months earlier, I rode 100&nbsp;km. I’ve also competed in cross country at Met&nbsp;West.</p></div>
+  </article>
+</section>
+
+<section class="stop" id="world-cup" data-scene="stop" data-lines="s" style="--stop:#3d6dcc">
+  <article class="sign">
+    <header class="plate"><h2>World Cup</h2><span class="buls" role="img" aria-label="Sport line"><b class="bul s">S</b></span></header>
+    <div class="copy"><p class="when">2026, New York</p><p>Went to the World Cup in New York, supporting France.</p></div>
+  </article>
+</section>
+
+<section class="stop" id="mls" data-scene="stop" data-lines="b" style="--stop:#b933ad">
+  <article class="sign">
+    <header class="plate"><h2>MLS media rights case study</h2><span class="buls" role="img" aria-label="Business line"><b class="bul b">B</b></span></header>
+    <div class="copy"><p class="when">IB Business Management, 2026</p><p>Should MLS take its media rights back to the open market, or extend its Apple TV deal after 2029? My 2,000-word case study.</p></div>
+  </article>
+</section>
+
+<section class="stop" id="added-time" data-scene="stop" data-lines="b" style="--stop:#ff6319">
+  <article class="sign">
+    <header class="plate"><h2>Referees’ added time exploration</h2><span class="buls" role="img" aria-label="Business line"><b class="bul b">B</b></span></header>
+    <div class="copy"><p class="when">IB Maths, 2026</p><p>Does the score or the size of the crowd change how much time referees add? I’m testing it across all 552&nbsp;matches of the <span class="nw">2025–26</span> EFL&nbsp;Championship.</p></div>
+  </article>
+</section>
+
+<section class="stop" id="brisbane-city" data-scene="stop" data-lines="sc" style="--stop:#00b5e2">
+  <article class="sign">
+    <header class="plate"><h2>Brisbane City FC</h2><span class="buls" role="img" aria-label="Sport and Camera lines"><b class="bul s">S</b><b class="bul c">C</b></span></header>
+    <div class="copy"><p class="when">November 2026</p><p>Joined the club’s media team for the 2027 season, working with Joel Anich, Football Queensland’s 2026 Content Creator of the Year.</p></div>
+  </article>
+</section>
+
+<style>
+.here .sign{width:min(100%,460px);border-color:rgba(255,255,255,.55)}
+.legs{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.legs li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:start}
+.legs .buls{padding-top:1px}
+.legs strong{font-weight:500}
+.shots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:16px 0 0;padding:0;cursor:pointer;border-radius:3px}
+.shots:hover figure{outline:1.5px solid rgba(255,255,255,.6)}
+.shots figure{margin:0;aspect-ratio:3/2;background:#141d33;border-radius:2px;overflow:hidden}
+.shots svg{display:block;width:100%;height:100%}
+.note{margin-top:8px!important;font-size:14px;color:var(--mute)}
+@media (max-width:599px){.shots{gap:6px;margin-top:14px}}
+</style>
+<section class="stop here" id="today" data-scene="stop" data-lines="sbc" data-name="Today" style="--stop:#ff4fa3">
+  <article class="sign">
+    <header class="plate"><h2>You are here</h2><span class="buls" role="img" aria-label="Sport, Business and Camera lines"><b class="bul s">S</b><b class="bul b">B</b><b class="bul c">C</b></span></header>
+    <div class="copy">
+      <p class="when">December 2026</p>
+      <ul class="legs">
+        <li><span class="buls" aria-hidden="true"><b class="bul s">S</b><b class="bul c">C</b></span><p><strong>Brisbane City FC.</strong> My first shoot for the club, on 8&nbsp;December.</p></li>
+        <li><span class="buls" aria-hidden="true"><b class="bul b">B</b></span><p><strong>M&amp;A placement at Gallagher Bassett.</strong> Ten days taking a company buyout from start to finish as a case study, then presenting what I found.</p></li>
+      </ul>
+    </div>
+  </article>
+</section>
+
+<section class="stop plan" id="season-2027" data-scene="stop" data-lines="sc" style="--stop:#4fd1b5">
+  <article class="sign">
+    <header class="plate"><h2>2027 season</h2><span class="buls" role="img" aria-label="Sport and Camera lines, planned"><b class="bul s">S</b><b class="bul c">C</b></span></header>
+    <div class="copy"><p class="when">2027</p><p>Shooting Brisbane City FC’s season, night games included.</p></div>
+  </article>
+</section>
+
+<section class="stop plan" id="ib-diploma" data-scene="stop" data-lines="b" style="--stop:#9b8cff">
+  <article class="sign">
+    <header class="plate"><h2>IB Diploma</h2><span class="buls" role="img" aria-label="Business line, planned"><b class="bul b">B</b></span></header>
+    <div class="copy"><p class="when">November 2027</p><p>Final exams. I’m on a 6.5&nbsp;GPA, with 7s in Business and Economics&nbsp;HL.</p></div>
+  </article>
+</section>
+
+<section class="stop plan" id="europe" data-scene="stop" data-lines="b" style="--stop:#f7a35c">
+  <article class="sign">
+    <header class="plate"><h2>Europe or the US</h2><span class="buls" role="img" aria-label="Business line, planned"><b class="bul b">B</b></span></header>
+    <div class="copy"><p class="when">September 2028</p><p>Hoping to start a degree in international business.</p></div>
+  </article>
+</section>
+
+<section class="stop plan" id="business-of-football" data-scene="stop" data-lines="sbc" style="--stop:#e9c46a">
+  <article class="sign">
+    <header class="plate"><h2>The business of football</h2><span class="buls" role="img" aria-label="All three lines, planned"><b class="bul s">S</b><b class="bul b">B</b><b class="bul c">C</b></span></header>
+    <div class="copy"><p>Where the three lines lead.</p></div>
+  </article>
+</section>
+
+<style>
+.end .sign{width:min(100%,460px);background:rgba(13,19,36,.76)}
+.cliff .plan{position:absolute!important;width:1px;height:1px;min-height:0;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.cliff .end{min-height:165svh;align-items:end;padding-bottom:max(5svh,24px)}
+@media (max-width:899px){.cliff .end{padding:0 16px max(4svh,16px)}.flying .end .copy>p:not(.mail),.flying .end .upd{display:none}}
+.end .plate{border-bottom:2px solid #fff}
+.mail{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:14px 0 4px!important}
+.mail a{font-size:21px;font-weight:500;text-decoration-thickness:1.5px;text-underline-offset:4px;overflow-wrap:anywhere}
+.mail button{font:inherit;font-size:15px;color:var(--ink);background:transparent;border:1.5px solid var(--ink);border-radius:999px;min-height:44px;padding:0 16px;cursor:pointer}
+.mail button:hover{background:#fff;color:#000}
+.ig{margin-top:6px!important}
+.ig a{text-underline-offset:4px}
+.upd{margin:14px 0 0;font-size:14px;color:var(--mute)}
+.upd.credit{margin-top:4px;font-size:12px}
+</style>
+<section class="stop end" id="contact" data-scene="end">
+  <div>
+    <article class="sign">
+      <header class="plate"><h2>Work with me</h2></header>
+      <div class="copy">
+        <p>Photos or video to shoot, a business project, or a role to fill? Tell me about it.</p>
+        <p class="mail"><a id="mail" href="mailto:oscarcharmetant@gmail.com">oscarcharmetant@gmail.com</a><button type="button" id="copy">Copy</button></p>
+        <p class="ig"><a href="https://www.instagram.com/oct_visuals/">@oct_visuals</a> on Instagram</p>
+        <p class="ev"><a class="chip" href="#work"><span>All my work</span></a><button type="button" class="chip" id="tostart"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 15.5V4.5M5 9.5l5-5 5 5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Back to the start</span></button></p>
+      </div>
+    </article>
+    <p class="upd">Updated 11&nbsp;December 2026. New stations go up as they happen.</p>
+    <p class="upd credit">Models: <a href="https://sketchfab.com/3d-models/american-statue-of-liberty-lowploy-60a8310205ce42678210b6bef45bf038">“American Statue of Liberty_Lowploy”</a> by AaronJC and <a href="https://sketchfab.com/3d-models/low-poly-football-stadium-323e4610e77e434280ec75e2374c8775">“low-poly football stadium”</a> by Midox, <a href="http://creativecommons.org/licenses/by/4.0/">CC&nbsp;BY&nbsp;4.0</a>, simplified and recoloured.</p>
+  </div>
+</section>
+
+</main>
+
+<style>
+.viewer{--v:#fff;width:min(calc(100% - 24px),980px);max-height:calc(100svh - 24px);padding:0;border:1px solid rgba(255,255,255,.22);border-radius:6px;background:#0b1222;color:var(--ink);overflow:hidden}
+.viewer[open]{display:flex;flex-direction:column}
+.viewer::backdrop{background:rgba(3,6,14,.74);backdrop-filter:blur(3px)}
+.has-modal,.has-modal body{overflow:hidden}
+.v-head{position:relative;display:flex;align-items:flex-start;gap:12px;padding:22px 64px 14px 20px;border-bottom:4px solid var(--v)}
+.v-head::before{content:"";position:absolute;left:0;right:0;top:7px;height:2px;background:#fff}
+.v-buls{flex:none}
+.v-head .buls{padding-top:22px}
+.v-meta{margin:0;font-size:14px;color:var(--mute)}
+#v-title{margin:2px 0 0;font-size:clamp(21px,2.4vw,26px);line-height:1.15;font-weight:500;letter-spacing:-.01em}
+.v-close{position:absolute;right:10px;top:16px;width:44px;height:44px;display:grid;place-items:center;border:0;border-radius:50%;background:transparent;color:#fff;cursor:pointer}
+.v-close svg{width:22px;height:22px}
+.v-close:hover{background:rgba(255,255,255,.12)}
+.v-strip{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;padding:18px 20px;background:#060b16;flex:1 1 auto;min-height:0}
+.v-strip>figure{flex:none;margin:0;scroll-snap-align:start;height:min(56svh,520px)}
+.v-page.page{aspect-ratio:1/1.414}
+.v-page.slides{aspect-ratio:16/9;max-width:calc(100vw - 72px);height:auto;width:min(760px,calc(100vw - 72px))}
+.v-page img,.v-photo img{display:block;width:100%;height:100%;object-fit:contain;background:#fff}
+.v-photo{display:flex;flex-direction:column;gap:8px;max-width:calc(100vw - 72px)}
+.v-photo img{width:auto;max-width:100%;height:calc(100% - 30px);background:transparent}
+.v-photo figcaption{font-size:14px;color:var(--mute)}
+.v-strip.read{display:block;overflow:auto;scroll-snap-type:none;height:min(72svh,820px)}
+.v-strip.read>figure{height:auto;width:min(780px,100%);margin:0 auto 16px}
+.v-strip.read>figure img{height:auto}
+.v-photo.empty{aspect-ratio:3/2;height:min(44svh,400px);background:#141d33;border-radius:3px;overflow:hidden}
+.v-photo.empty svg{display:block;width:100%;height:100%}
+.pg{height:100%;background:#f7f8fa;color:#111;padding:9% 9%;display:flex;flex-direction:column;gap:4.2%;overflow:hidden;border-radius:2px}
+.pg b{display:block;width:46%;height:3.2%;background:#c9ced8;border-radius:2px;margin-bottom:3%}
+.pg i{display:block;height:1.6%;background:#e0e4ea;border-radius:2px}
+.pg.cover{justify-content:flex-end;gap:0;background:#fff;border-top:10px solid var(--v)}
+.pg-sub{margin:0 0 10px;font-size:13px;color:#4a5262}
+.pg-title{margin:0;font-size:clamp(20px,2.6vw,28px);line-height:1.1;font-weight:500;letter-spacing:-.015em}
+.pg-q{margin:12px 0 0;font-size:14px;line-height:1.4;color:#2a3140}
+.pg-by{margin:auto 0 0;padding-top:20px;font-size:13px;line-height:1.4;color:#4a5262}
+.v-page.slides .pg.cover{padding:6% 7%}
+.v-foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;padding:14px 20px 18px;border-top:1px solid rgba(255,255,255,.12)}
+.v-note{margin:0;max-width:62ch;color:#d9e0ec}
+.v-actions{display:flex;flex-wrap:wrap;gap:8px}
+.v-actions .chip[hidden]{display:none}
+.v-prev,.v-next{width:44px;padding:0;justify-content:center}
+@media (max-width:599px){.v-head{padding:20px 56px 12px 16px}.v-strip{padding:14px 16px;gap:12px}.v-strip>figure{height:min(52svh,440px)}.v-foot{padding:12px 16px 16px}}
+</style>
+<dialog class="viewer" id="viewer" aria-labelledby="v-title">
+  <div class="v-head"><span class="v-buls"></span><div><p class="v-meta"></p><h2 id="v-title"></h2></div><button type="button" class="v-close" aria-label="Close"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></div>
+  <div class="v-strip" tabindex="0" aria-label="Preview"></div>
+  <div class="v-foot"><p class="v-note"></p><div class="v-actions"><button type="button" class="chip v-prev" aria-label="Previous"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 4.5L7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button type="button" class="chip v-next" aria-label="Next"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 4.5L13 10l-5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button><a class="chip v-open" href="#" target="_blank" rel="noopener" hidden><span>Open the full file</span></a><a class="chip v-work" href="#work"><span>All my work</span></a></div></div>
+</dialog>
+
+<style>
+.work{position:relative;z-index:2;min-height:100svh;padding:0 var(--gut) 10vh;background:var(--night)}
+.in-work main,.in-work #scene,.in-work #tags,.in-work .bar,.in-work .depart{display:none!important}
+.w-bar{position:sticky;top:0;z-index:4;display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 calc(-1 * var(--gut));padding:12px var(--gut) 12px;background:rgba(0,0,0,.985)}
+.w-bar::before{content:"";position:absolute;left:0;right:0;top:7px;height:2px;background:#fff}
+.w-bar a{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 10px;text-decoration:none;white-space:nowrap}
+.w-bar a:hover{text-decoration:underline;text-underline-offset:4px}
+.w-bar a svg{width:18px;height:18px}
+.w-bar .w-back{padding-left:0}
+.w-bar nav{display:flex}
+.w-bar nav a:last-child{padding-right:0}
+.w-head{max-width:1100px;margin:0 auto;padding:7vh 0 3vh}
+.w-head h1{margin:0;font-size:clamp(40px,6vw,64px);line-height:1;font-weight:500;letter-spacing:-.03em;outline:none}
+.w-lede{margin:14px 0 0;max-width:46ch;font-size:clamp(18px,1.6vw,21px);line-height:1.35;color:#d9e0ec}
+.w-group{max-width:1100px;margin:5vh auto 0}
+.w-group h2{position:relative;margin:0;padding:20px 0 12px;font-size:22px;font-weight:500;background:#000;padding-left:18px;border-radius:4px 4px 0 0}
+.w-group h2::before{content:"";position:absolute;left:0;right:0;top:7px;height:2px;background:#fff}
+.w-rows{list-style:none;margin:0;padding:0;background:#000;border-radius:0 0 4px 4px}
+.w-row{display:grid;grid-template-columns:72px minmax(0,1fr) 150px 140px;align-items:center;gap:16px;width:100%;min-height:64px;padding:12px 18px;font:inherit;color:#fff;text-align:left;text-decoration:none;background:transparent;border:0;border-top:1px solid rgba(255,255,255,.14);cursor:pointer}
+.w-row.quiet{cursor:default}
+button.w-row:hover,a.w-row:hover{background:#111a2e}
+.w-b{display:flex;gap:4px}
+.w-b .bul{width:22px;height:22px;font-size:13px}
+.w-main{display:grid;gap:2px}
+.w-title{font-size:18px;font-weight:500;line-height:1.25}
+.w-detail{font-size:14px;color:var(--mute);line-height:1.35}
+.w-when{font-size:15px;color:#d9e0ec}
+.w-status{justify-self:end;font-size:14px;padding:6px 12px;border-radius:999px;border:1.5px solid rgba(255,255,255,.3);color:var(--mute);white-space:nowrap}
+.w-status.go{background:#fff;color:#000;border-color:#fff}
+.w-status.progress{color:#d9e0ec;border-style:dashed}
+.w-status.marked{color:#d9e0ec;border-style:dotted}
+.w-foot{max-width:1100px;margin:8vh auto 0;display:grid;gap:6px;color:#d9e0ec}
+.w-foot p{margin:0}
+.w-foot a{text-underline-offset:4px}
+@media (max-width:760px){.w-row{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"b s" "m m" "w w";gap:6px 12px;padding:14px 16px}.w-b{grid-area:b}.w-main{grid-area:m}.w-when{grid-area:w;font-size:14px;color:var(--mute)}.w-status{grid-area:s}.w-row.nob{grid-template-areas:"m s" "w w"}.w-row.nob .w-b{display:none}.w-group h2{padding-left:16px}}
+</style>
+<section class="work" id="work" hidden aria-labelledby="work-title">
+  <header class="w-bar"><a class="w-back" href="#ride"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 4.5L7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Back to the ride</a><nav aria-label="Contact"><a href="#work-contact">Email</a><a href="https://www.instagram.com/oct_visuals/">@oct_visuals</a></nav></header>
+  <div class="w-head"><h1 id="work-title" tabindex="-1">Work</h1><p class="w-lede">The files behind the stops: coursework, case studies, photos and things I build.</p></div>
+  <div id="w-boards"></div>
+  <footer class="w-foot" id="work-contact"><p>Oscar Charmetant, Brisbane</p><p><a href="mailto:oscarcharmetant@gmail.com">oscarcharmetant@gmail.com</a></p><p><a href="https://www.instagram.com/oct_visuals/">@oct_visuals</a> on Instagram</p></footer>
+</section>
+
+<!--__APP__-->
+</body>
+</html>

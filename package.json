@@ -1,0 +1,21 @@
+{
+  "name": "oscar-charmetant-site",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "build": "python3 build.py && rm -rf site/index.html && cp dist/index.html site/index.html",
+    "serve": "python3 serve.py",
+    "landmarks": "node tools/pack-night.mjs"
+  },
+  "dependencies": {
+    "esbuild": "^0.24.0",
+    "three": "^0.170.0"
+  },
+  "devDependencies": {
+    "@gltf-transform/core": "^4.1.0",
+    "@gltf-transform/extensions": "^4.1.0",
+    "@gltf-transform/functions": "^4.1.0",
+    "meshoptimizer": "^0.22.0"
+  }
+}
