@@ -44,11 +44,8 @@ function build() {
 }
 
 function coverPages(it) {
-  // A title page drawn from what we know, then two pages of placeholder lines, until the real pages arrive.
-  const lines = (n) => Array.from({ length: n }, (_, i) => `<i style="width:${[92, 86, 95, 70, 88, 64][i % 6]}%"></i>`).join('');
-  const cover = `<figure class="v-page ${it.format}"><div class="pg cover"><p class="pg-sub">${esc(it.subject || '')}</p><p class="pg-title">${esc(it.title)}</p>${it.detail ? `<p class="pg-q">${esc(it.detail)}</p>` : ''}<p class="pg-by">Oscar Charmetant<br>${esc(it.when || '')}</p></div></figure>`;
-  const body = `<figure class="v-page ${it.format}" aria-hidden="true"><div class="pg"><b></b>${lines(it.format === 'slides' ? 4 : 11)}</div></figure>`;
-  return cover + body + body;
+  // A title page drawn from what we know, until the real pages arrive.
+  return `<figure class="v-page ${it.format}"><div class="pg cover"><p class="pg-sub">${esc(it.subject || '')}</p><p class="pg-title">${esc(it.title)}</p>${it.detail ? `<p class="pg-q">${esc(it.detail)}</p>` : ''}<p class="pg-by">Oscar Charmetant<br>${esc(it.when || '')}</p></div></figure>`;
 }
 
 export function openViewer(id, from) {
@@ -64,7 +61,7 @@ export function openViewer(id, from) {
   dlg.querySelector('.v-buls').innerHTML = buls(it.lines);
   let html = '';
   if (it.kind === 'doc') html = it.pages && it.pages.length ? it.pages.map((src, i) => `<figure class="v-page ${it.format}"><img src="${esc(src)}" alt="${esc(it.title)}, ${it.format === 'slides' ? 'slide' : 'page'} ${i + 1}" loading="lazy"></figure>`).join('') : coverPages(it);
-  else if (it.kind === 'photos') html = it.photos && it.photos.length ? it.photos.map((p) => `<figure class="v-photo"><img src="${esc(p.src)}" alt="${esc(p.caption || it.title)}"${p.w ? ` width="${p.w}" height="${p.h}"` : ''} loading="lazy" decoding="async">${p.caption ? `<figcaption>${esc(p.caption)}</figcaption>` : ''}</figure>`).join('') : Array.from({ length: it.count || 1 }, () => `<figure class="v-photo empty">${frameSVG(it.art)}</figure>`).join('');
+  else if (it.kind === 'photos') html = it.photos && it.photos.length ? it.photos.map((p) => `<figure class="v-photo"><img src="${esc(p.src)}" alt="${esc(p.caption || it.title)}"${p.w ? ` width="${p.w}" height="${p.h}"` : ''} loading="lazy" decoding="async">${p.caption ? `<figcaption>${esc(p.caption)}</figcaption>` : ''}</figure>`).join('') : `<figure class="v-photo empty">${frameSVG(it.art)}</figure>`;
   else if (it.kind === 'site') html = `<figure class="v-photo empty">${frameSVG('skyline')}</figure>`;
   else html = `<figure class="v-page page"><div class="pg cover"><p class="pg-title">${esc(it.title)}</p></div></figure>`;
   strip.innerHTML = html;

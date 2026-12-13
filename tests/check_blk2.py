@@ -1,9 +1,9 @@
 import sys
-sys.path.insert(0, __import__('os').path.dirname(__import__('os').path.dirname(__import__('os').path.abspath(__file__))))
-from serve import site_url
+import os as _o, sys as _s; _R = _o.path.dirname(_o.path.dirname(_o.path.abspath(__file__))); _s.path.insert(0, _R); _o.chdir(_R); _o.makedirs('shots', exist_ok=True)
+from serve import site_url, GPU
 from playwright.sync_api import sync_playwright
 with sync_playwright() as p:
-    b = p.chromium.launch(args=["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"])
+    b = p.chromium.launch(**GPU)
     for name, vp in [('laptop', dict(viewport={"width": 1280, "height": 800})), ('small', dict(viewport={"width": 1280, "height": 680})), ('phone', dict(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)), ('phone2', dict(viewport={"width": 375, "height": 667}, is_mobile=True, has_touch=True))]:
         pg = b.new_page(**vp); pg.goto(site_url()); pg.wait_for_timeout(1500); pg.evaluate("window.__board()")
         ys = pg.evaluate("window.__ys()"); pg.evaluate(f"scrollTo(0,{ys[-1][1]})"); pg.wait_for_timeout(1500)
@@ -12,5 +12,5 @@ with sync_playwright() as p:
           const over = []; for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) { const a = boxes[i][1], c = boxes[j][1]; if (Math.min(a.right, c.right) - Math.max(a.left, c.left) > 3 && Math.min(a.bottom, c.bottom) - Math.max(a.top, c.top) > 3) over.push(boxes[i][0] + ' X ' + boxes[j][0]); }
           const btn = [...document.querySelectorAll('#askai-end a.ai-btn')].map(a => { const r = a.getBoundingClientRect(), h = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return h === a; });
           return { overviewScrolls: ov.scrollHeight > ov.clientHeight + 2, overlaps: over, aiButtonsClickable: btn }; })()""")
-        print(name, r); pg.screenshot(path=f'/tmp/blk2_{name}.png'); pg.close()
+        print(name, r); pg.screenshot(path=f'shots/blk2_{name}.png'); pg.close()
     b.close()

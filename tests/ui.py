@@ -1,9 +1,10 @@
 import pathlib, json, sys
 from playwright.sync_api import sync_playwright
-import sys as _s; _s.path.insert(0, str(__import__("pathlib").Path(__file__).parent)); from serve import site_url
+import os as _o, sys as _s; _R = _o.path.dirname(_o.path.dirname(_o.path.abspath(__file__))); _s.path.insert(0, _R); _o.chdir(_R); _o.makedirs('shots', exist_ok=True)
+from serve import site_url, GPU
 url = site_url()
 with sync_playwright() as p:
-    b = p.chromium.launch(args=["--use-angle=swiftshader", "--enable-unsafe-swiftshader"])
+    b = p.chromium.launch(**GPU)
     for dev, vp in (("laptop", dict(viewport={"width": 1440, "height": 900})), ("phone", dict(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True))):
         ctx = b.new_context(**vp); ctx.add_init_script("window.__STILL = true;")
         pg = ctx.new_page(); errs = []

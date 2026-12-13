@@ -16,7 +16,7 @@ import { openViewer, wireStops, renderWork, initRoute } from './viewer.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { buildCliff, makeWind, edgeZ, SUN_DIR } from './cliff.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+const MODEL_URLS = { eiffel: '__EIFFEL_GLB__', statue: '__STATUE_GLB__', stadium: '__STADIUM_GLB__' }; // filled in by build.py
 const RoundBox = (w, h, d) => new RoundedBoxGeometry(w, h, d, 2, Math.min(h, d) * 0.45);
 
 const NIGHT = 0x0a1222;
@@ -161,9 +161,10 @@ function main() {
 
   let renderer;
   try {
-    renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
     if (!renderer.getContext()) throw new Error('no context');
   } catch (e) { flatMode(P); return; }
+  renderer.debug.checkShaderErrors = !!window.__DEBUG; // reading the error log makes the browser wait for every shader
   const phone = Math.min(innerWidth, innerHeight) < 600;
   // The ride ends on a clifftop instead of running through the planned stations; their goals are out in the view.
   root.classList.add('cliff');
@@ -435,9 +436,19 @@ function main() {
     scene.add(b.group);
     b.hits.forEach(h => { h.userData.owner = { click: () => openViewer(it.id) }; });
     const framed = (it.photos || []).filter(ph => ph.frame); // 3:2 versions made for the frame
-    if (framed.length) b.setPhotos(framed.map(ph => { const tx = loader.load(ph.frame); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 4; return tx; }));
-    return { it, b, si };
+    let asked = false;
+    // fetched when the train is a stop or two away, and sent to the graphics card as each one arrives
+    const load = () => {
+      if (asked || !framed.length) return; asked = true;
+      const got = framed.map(() => null);
+      framed.forEach((ph, k) => loader.load(ph.frame, (tx) => {
+        tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 4; renderer.initTexture(tx);
+        got[k] = tx; b.setPhotos(got.filter(Boolean));
+      }, undefined, () => {}));
+    };
+    return { it, b, si, load };
   }).filter(Boolean);
+  const loadBoards = (i) => { for (const B of boards) if (still || Math.abs(B.si - i) <= 2) B.load(); };
 
   // ---------- Brisbane at night: towers, and jacarandas in flower ----------
   const exclusions = ST.filter(t => !t.plan).map(t => { const p = R.at(t.s); return { x: p.x, y: p.y, r: 8.5 }; });
@@ -562,13 +573,9 @@ void main(){
   const endP = R.at(R.total);
   const cliff = buildCliff(K, { lineColors: [['b', OFF.b], ['s', OFF.s], ['c', OFF.c]].map(([k, o]) => [o, COLOR[k]]), trackEnd: { x: endP.x, z: -endP.y } });
   scene.add(cliff.group);
-  { // the models are inside the page; parse them straight from memory (no fetch of a data: link, which strict hosts can block)
-    const gl = new GLTFLoader(); gl.setMeshoptDecoder(MeshoptDecoder);
-    const bytes = (uri) => { const s = atob(uri.slice(uri.indexOf(',') + 1)), a = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); return a.buffer; };
-    const use = (uri, fn, name) => { try { gl.parse(bytes(uri), '', (g) => fn(g.scene), (e) => console.warn('model', name, e)); } catch (e) { console.warn('model', name, e); } };
-    use('__EIFFEL_GLB__', (s) => cliff.useEiffel(s), 'eiffel');
-    use('__STATUE_GLB__', (s) => cliff.useStatue(s), 'statue');
-    use('__STADIUM_GLB__', (s) => cliff.useStadium(s), 'stadium'); }
+  // The three landmark models are their own files. Until one arrives (or if it can't), the version drawn in code stands in.
+  const landmarks = Promise.all([['eiffel', 'useEiffel'], ['statue', 'useStatue'], ['stadium', 'useStadium']].map(([name, use]) =>
+    new GLTFLoader().loadAsync(MODEL_URLS[name]).then((g) => { cliff[use](g.scene); if (started) warm(cliff.group); }).catch((e) => console.warn('model', name, e))));
   const wind = reduce ? null : makeWind(scene);
   const streaks = reduce ? null : makeStreaks(scene, T.streak);
   const trails = reduce ? null : makeTrails(scene);
@@ -584,13 +591,52 @@ void main(){
   });
 
   const cam = new THREE.PerspectiveCamera(30, 1, 0.5, 900);
-  const composer = new EffectComposer(renderer);
+  // Drawing goes through the composer, so the edge smoothing has to live on its buffers (the canvas's own setting does nothing here).
+  const SAMPLES = 4;
+  const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: SAMPLES }));
   composer.addPass(new RenderPass(scene, cam));
   const blur = new AfterimagePass(0); blur.enabled = false; composer.addPass(blur); // motion blur while speeding up
   const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.55, 0.42, 0.86);
   composer.addPass(bloom);
   composer.addPass(new OutputPass());
-  let useBloom = true;
+
+  // Lamps: three.js rebuilds every lit material when the number of lights in view changes, which froze the ride at each stop
+  // that has a lamp. So the scene always holds the same few lights, and each frame they take the place of the nearest lamps.
+  const lamps = [];
+  scene.traverse((o) => { if (o.isPointLight) lamps.push({ l: o }); });
+  for (const p of lamps) { p.at = new THREE.Object3D(); p.at.position.copy(p.l.position); p.l.parent.add(p.at); p.l.parent.remove(p.l); p.w = new THREE.Vector3(); }
+  const lampPool = Array.from({ length: Math.min(5, lamps.length) }, () => { const l = new THREE.PointLight(0xffffff, 0, 1, 1.4); scene.add(l); return l; });
+  function placeLamps() {
+    const on = [];
+    for (const p of lamps) {
+      let o = p.at; while (o && o.visible) o = o.parent;
+      if (o || p.l.intensity <= 0) continue;
+      p.at.getWorldPosition(p.w); p.d = p.w.distanceTo(cam.position) - p.l.distance; on.push(p);
+    }
+    on.sort((a, b) => a.d - b.d);
+    lampPool.forEach((l, i) => { const p = on[i]; if (!p) { l.intensity = 0; return; } l.position.copy(p.w); l.color.copy(p.l.color); l.intensity = p.l.intensity; l.distance = p.l.distance; l.decay = p.l.decay; });
+  }
+
+  // Get everything onto the graphics card while the first sign is being read, so nothing has to stop and prepare mid-ride:
+  // build the shaders in the background, then draw each part of the scene once, a piece at a time, somewhere it can't be seen.
+  const breathe = () => new Promise((r) => setTimeout(r, 0));
+  async function warm(root3d = scene) {
+    const rt = new THREE.WebGLRenderTarget(32, 32, { type: THREE.HalfFloatType, samples: composer.renderTarget1.samples });
+    const into = (fn) => { const was = renderer.getRenderTarget(); renderer.setRenderTarget(rt); try { return fn(); } finally { renderer.setRenderTarget(was); } };
+    try {
+      await Promise.race([into(() => renderer.compileAsync(root3d, cam, scene)), new Promise((r) => setTimeout(r, 12000))]);
+      const parts = []; root3d.traverse((o) => { if ((o.isMesh || o.isSprite || o.isPoints || o.isLine) && o.material) parts.push(o); });
+      for (let i = 0; i < parts.length; i += 60) {
+        const batch = new Set(parts.slice(i, i + 60)), was = [];
+        // show only this batch (and whatever holds it), whether or not it is in view
+        scene.traverse((o) => { was.push(o, o.visible, o.frustumCulled, o.layers.mask); o.visible = true; o.frustumCulled = false; if (!o.isLight) o.layers.mask = batch.has(o) ? 1 : 0; });
+        try { into(() => { renderer.clear(); renderer.render(scene, cam); }); }
+        finally { for (let k = 0; k < was.length; k += 4) { const o = was[k]; o.visible = was[k + 1]; o.frustumCulled = was[k + 2]; o.layers.mask = was[k + 3]; } }
+        await breathe();
+      }
+    } catch (e) { console.warn('warm-up', e); }
+    rt.dispose();
+  }
 
   const v = new THREE.Vector3();
   const fitPts = [];
@@ -610,7 +656,7 @@ void main(){
     train.sign.userData.draw((state === 'Next stop' || state === 'Coming up' ? 'Next stop  ' : '') + name, color);
   }, () => boardState());
 
-  let W = 1, H = 1, wide = true, narrowTags = false, anchors = [], barH = 80, pr = 1, quality = 1;
+  let W = 1, H = 1, wide = true, narrowTags = false, anchors = [], barH = 80, pr = 1, quality = 0; // quality: 0 full, 1 no edge smoothing, 2 fewer pixels, 3 no glow
   let MP, FO;
 
   // ---------- boarding: a scroll starts a timed walk onto the train, and a button starts the ride ----------
@@ -637,7 +683,8 @@ void main(){
     else { board.ub = 1; board.doors = 0; }
   }
   const lockOn = () => { if (board.phase !== 'done' && !paused) root.classList.add('locked'); };
-  function startBoarding() { if (board.phase === 'sign') { setPhase('boarding', performance.now()); hideNudge(); } }
+  let wantsBoard = false; // scrolled before the scene was ready: board as soon as it is
+  function startBoarding() { if (!started) { wantsBoard = true; return; } if (board.phase === 'sign') { setPhase('boarding', performance.now()); hideNudge(); } }
   function showGo(now) {
     goBox.hidden = false; board.goAt = now;
     requestAnimationFrame(() => goBox.classList.add('in'));
@@ -908,11 +955,12 @@ void main(){
     cam.clearViewOffset();
   }
 
+  function measureCard() { const r = endSign.getBoundingClientRect(), r2 = endSign.parentElement.getBoundingClientRect(), dy = scrollY - Math.max(0, document.documentElement.scrollHeight - innerHeight); cardR = { left: r.left, right: r.right, top: r.top + dy, bottom: r2.bottom + dy }; }
   function layout() {
     W = innerWidth; H = innerHeight;
     wide = W >= 900; narrowTags = W < 700;
     barH = document.querySelector('.bar').offsetHeight;
-    pr = Math.min(devicePixelRatio || 1, W < 700 ? 1.6 : 1.75) * (quality < 1 ? 0.75 : 1);
+    pr = Math.min(devicePixelRatio || 1, W < 700 ? 1.6 : 1.75) * (quality >= 2 ? 0.75 : 1);
     renderer.setPixelRatio(pr); renderer.setSize(W, H, false);
     composer.setPixelRatio(pr); composer.setSize(W, H);
     FO = wide
@@ -921,7 +969,7 @@ void main(){
     FO.offX = -(FO.cx - W / 2);
     placeModels(FO.off);
     measure();
-    { const r = endSign.getBoundingClientRect(), r2 = endSign.parentElement.getBoundingClientRect(), dy = scrollY - Math.max(0, document.documentElement.scrollHeight - innerHeight); cardR = { left: r.left, right: r.right, top: r.top + dy, bottom: r2.bottom + dy }; }
+    measureCard();
     goals.forEach(g => { g.el._w = g.el.offsetWidth; g.el._h = g.el.offsetHeight; });
     placeCliffUi();
     restPose();
@@ -1031,7 +1079,7 @@ void main(){
   }
   function startFade(t) { CL.fadeT = t; setMode('fade'); }
   function setFade(k) { canvas.style.filter = k > 0.001 ? `blur(${(k * k * 16).toFixed(1)}px)` : ''; fadeEl.style.opacity = smooth(clamp(k * 1.15, 0, 1)).toFixed(3); }
-  function backToCliff() { setFade(0); CL.c = CL.cT = CL.cPrev = 1; root.classList.remove('locked'); scrollTo({ top: maxScroll(), behavior: 'instant' }); glideSound(0); setMode('walk'); }
+  function backToCliff() { setFade(0); CL.c = CL.cT = CL.cPrev = 1; root.classList.remove('locked'); glideSound(0); setMode('walk'); scrollTo({ top: maxScroll(), behavior: 'instant' }); } // after the mode change: the card is taller again, so the page is too
   function flyAgain() { backToCliff(); CL.eqT = performance.now() / 1000 - 1; setMode('ready'); CL.readyAt = 0; }
   act1.addEventListener('click', () => { if (CL.mode === 'black') flyAgain(); });
   act2.addEventListener('click', () => backToCliff());
@@ -1183,6 +1231,7 @@ void main(){
     // a hint counts as soon as it's switched on, even while it's still fading in, so the ticket moves first
     const vis = (e) => { if (!e || e.hidden) return null; const cs = getComputedStyle(e); if (cs.display === 'none' || cs.visibility === 'hidden' || (+cs.opacity < 0.05 && e.id !== 'nudge')) return null; const r = e.getBoundingClientRect(); return r.width > 2 ? r : null; };
     const obs = ['nudge', 'runbar', 'toast', 'act', 'go'].map(id => vis(document.getElementById(id))).filter(Boolean);
+    if (!wide) for (const an of [anchors[seg], anchors[seg + 1]]) { const sg = an && an.el && an.el.querySelector('.sign'); if (sg) obs.push(sg.getBoundingClientRect()); } // on short phones a tall sign reaches the ticket
     // its resting place (not where it is mid-slide): fixed to the bottom on laptops, the top on phones
     const tr = ticketEl.getBoundingClientRect(), cs = getComputedStyle(ticketEl), hgt = ticketEl.offsetHeight;
     const bTop = cs.bottom !== 'auto' && wide ? H - parseFloat(cs.bottom) - hgt : parseFloat(cs.top);
@@ -1673,21 +1722,27 @@ void main(){
     if (o) o.click(performance.now() / 1000);
   });
 
-  function draw() { if (useBloom) composer.render(); else renderer.render(scene, cam); }
+  function draw() { placeLamps(); composer.render(); }
 
-  let frames = 0, spent = 0;
+  // Keep the ride smooth on slower devices: watch the frame rate the whole way (the cliff is heavier than the city) and give up
+  // one nicety at a time. If giving something up didn't help, the device caps its own frame rate, so put it back and stop.
+  function setQuality(q) {
+    quality = q; bloom.enabled = q < 3;
+    for (const rt of [composer.renderTarget1, composer.renderTarget2]) { const s = q < 1 ? SAMPLES : 0; if (rt.samples !== s) { rt.samples = s; rt.dispose(); } }
+    relayout();
+  }
+  let frames = 0, spent = 0, slowAvg = 0, settled = false;
   function watch(dt) {
-    if (quality < 0 || still) return;
+    if (settled || still || dt >= 0.05 && frames < 5) return;
     frames++; spent += dt;
-    if (frames >= 90) {
-      const avg = spent / frames;
-      if (avg > 0.03) { if (quality === 1) { quality = 0.5; relayout(); } else { useBloom = false; quality = -1; } }
-      else if (frames > 600) quality = -1;
-      frames = 0; spent = 0;
-    }
+    if (frames < 75) return;
+    const avg = spent / frames; frames = 0; spent = 0;
+    if (slowAvg && avg > slowAvg * 0.92 && avg < 0.036) { settled = true; setQuality(quality - 1); return; }
+    slowAvg = 0;
+    if (avg > 0.024 && quality < 3) { slowAvg = avg; setQuality(quality + 1); }
   }
 
-  let cur = null, last = performance.now(), started = false, t0 = 0;
+  let cur = null, last = performance.now(), started = false, t0 = 0, tick = 0;
   const introLen = reduce ? 0 : 2600;
   function frame(now) {
     avoidTicket();
@@ -1708,14 +1763,22 @@ void main(){
     updateBar(anchors, seg, segU);
     if (hoverQ) { document.body.style.cursor = pick(hoverQ[0], hoverQ[1]) ? 'pointer' : ''; hoverQ = null; }
     if (CL.mode !== 'black') draw();
-    if (!started) { started = true; root.classList.add('ready'); }
+    if (!started) { started = true; root.classList.add('ready'); if (wantsBoard) startBoarding(); }
+    if (++tick % 20 === 0) loadBoards(anchors[seg] ? anchors[seg].idx : 0);
     watch(dt);
     requestAnimationFrame(frame);
   }
 
   let rz = 0;
-  function relayout() { layout(); if (cur && !paused) { place(cur, performance.now(), 0.016, 1); draw(); } }
-  addEventListener('resize', () => { cancelAnimationFrame(rz); rz = requestAnimationFrame(() => { if (still) { layout(); window.__snap(); } else relayout(); }); });
+  // On phones the address bar sliding away changes only the height. Refit the picture, but leave the city where it is.
+  let fullW = 0, fullH = 0;
+  function refit() {
+    if (!touchUI || innerWidth !== fullW || Math.abs(innerHeight - fullH) > 160) { relayout(); return; }
+    W = innerWidth; H = innerHeight; renderer.setSize(W, H, false); composer.setSize(W, H);
+    FO.offX = -(FO.cx - W / 2); measure(); measureCard(); placeCliffUi();
+  }
+  function relayout() { fullW = innerWidth; fullH = innerHeight; layout(); if (cur && !paused) { place(cur, performance.now(), 0.016, 1); draw(); } }
+  addEventListener('resize', () => { cancelAnimationFrame(rz); rz = requestAnimationFrame(() => { if (still) { layout(); window.__snap(); } else refit(); }); });
   addEventListener('load', () => relayout());
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => relayout());
 
@@ -1766,7 +1829,9 @@ void main(){
     cam.updateMatrixWorld(); w.project(cam); return [(w.x + 1) / 2 * W, (1 - w.y) / 2 * H];
   };
   window.__tap = (x, y) => { const o = pick(x, y); if (o) { o.click(performance.now() / 1000); return true; } return false; };
-  if (still) window.__snap(); else requestAnimationFrame(frame);
+  if (still) { loadBoards(0); window.__snap(); return; }
+  // the landmarks join in if they arrive soon; on a slow connection the ride doesn't wait for them
+  Promise.race([landmarks, new Promise((r) => setTimeout(r, 2500))]).then(() => warm()).then(() => { last = performance.now(); requestAnimationFrame(frame); });
 }
 
 function wireCopy() {

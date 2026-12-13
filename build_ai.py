@@ -1,5 +1,5 @@
 # Pages and files for search engines and AI assistants. Run by build.py after the main page is built.
-import json, os, re, urllib.parse, html as _html
+import datetime, json, os, re, urllib.parse, html as _html
 
 # The site's public address. Change it here (or set SITE_URL) once the real address is known.
 SITE_URL = os.environ.get("SITE_URL", "https://oscar-charmetant-interactive.vercel.app").rstrip("/")
@@ -57,14 +57,16 @@ def run(root, dist, fonts):
     idx = dist / "index.html"
     idx.write_text(fill(idx.read_text()))
     (dist / "about.html").write_text(fill((root / "src/about.html").read_text()))
+    (dist / "404.html").write_text(fill((root / "src/404.html").read_text()).replace("url(assets/", "url(/assets/"))  # served at any address, so its paths start at the root
+    today = datetime.date.today().isoformat()
 
     bots = ["GPTBot", "OAI-SearchBot", "ChatGPT-User", "ClaudeBot", "Claude-SearchBot", "Claude-User", "PerplexityBot", "Perplexity-User", "Google-Extended", "Applebot-Extended"]
     (dist / "robots.txt").write_text("# Everyone, including AI assistants and their crawlers, is welcome to read this site.\nUser-agent: *\nAllow: /\n\n"
                                      + "".join(f"User-agent: {b}\nAllow: /\n" for b in bots) + f"\nSitemap: {SITE_URL}/sitemap.xml\n")
     (dist / "sitemap.xml").write_text(f"""<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>{SITE_URL}/</loc><lastmod>2026-12-12</lastmod></url>
-  <url><loc>{SITE_URL}/about.html</loc><lastmod>2026-12-12</lastmod></url>
+  <url><loc>{SITE_URL}/</loc><lastmod>{today}</lastmod></url>
+  <url><loc>{SITE_URL}/about.html</loc><lastmod>{today}</lastmod></url>
 </urlset>
 """)
     (dist / "llms.txt").write_text(f"""# {NAME}

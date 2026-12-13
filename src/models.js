@@ -6,7 +6,7 @@ import { ledSign, canvasTex } from './tex.js';
 const V = new THREE.Vector3();
 // Logos, used with each company's permission, load from the artifact's own files.
 const texLoader = new THREE.TextureLoader(), LOGOS = {};
-const logoTex = (name) => LOGOS[name] || (LOGOS[name] = (() => { const t = texLoader.load(`logos/${name}.png`); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; })());
+const logoTex = (name) => LOGOS[name] || (LOGOS[name] = (() => { const t = texLoader.load(`logos/${name}.webp`); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; })());
 
 // ---------- small models beside each stop (front faces local -Z, they extend into +Z) ----------
 export function buildStop(kind, K) {
@@ -779,7 +779,7 @@ export function buildPhotoBoard(K, color, placeholder) {
   const frame = new THREE.Mesh(new RoundedBoxGeometry(PW + 2 * FR, PH + 2 * FR, 0.08, 2, 0.02), K.MAT.deep); frame.position.y = Y + PH / 2; frame.castShadow = true; g.add(frame);
   const tint = new THREE.Color(0.86, 0.86, 0.86);
   const matA = new THREE.MeshBasicMaterial({ map: placeholder, color: tint });
-  const matB = new THREE.MeshBasicMaterial({ color: tint, transparent: true, opacity: 0 });
+  const matB = new THREE.MeshBasicMaterial({ map: placeholder, color: tint, transparent: true, opacity: 0 });
   const photoA = new THREE.Mesh(new THREE.PlaneGeometry(PW, PH), matA); photoA.position.set(0, Y + PH / 2, 0.041); g.add(photoA);
   const photoB = new THREE.Mesh(photoA.geometry, matB); photoB.position.set(0, Y + PH / 2, 0.043); g.add(photoB);
   const c = new THREE.Color(color);
@@ -794,7 +794,7 @@ export function buildPhotoBoard(K, color, placeholder) {
     update(t) {
       if (!list.length) return;
       const n = list.length, k = Math.floor(t / 5) % n;
-      if (k !== shown) { shown = k; matA.map = list[k]; matA.needsUpdate = true; matB.map = list[(k + 1) % n]; matB.needsUpdate = true; }
+      if (k !== shown) { shown = k; matA.map = list[k]; matB.map = list[(k + 1) % n]; }
       matB.opacity = n > 1 ? clamp(((t % 5) - 4.2) / 0.8, 0, 1) : 0;
     },
   };

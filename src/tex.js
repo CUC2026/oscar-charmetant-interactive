@@ -175,7 +175,7 @@ export function ledSign() {
     // the line roundel
     g.fillStyle = color; g.beginPath(); g.arc(48, H / 2, 26, 0, Math.PI * 2); g.fill();
     // the words, rendered small then shown as LED dots
-    const o = off.getContext('2d'); o.clearRect(0, 0, off.width, off.height);
+    const o = off.getContext('2d', { willReadFrequently: true }); o.clearRect(0, 0, off.width, off.height);
     o.fillStyle = '#fff'; o.font = `600 14px ${FONT}`; o.textBaseline = 'middle';
     o.fillText(text, 1, 10, off.width - 2);
     const px = o.getImageData(0, 0, off.width, off.height).data, P = 4, x0 = 96, y0 = (H - off.height * P) / 2;

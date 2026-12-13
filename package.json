@@ -4,7 +4,7 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
-    "build": "python3 build.py && cp dist/index.html dist/about.html dist/robots.txt dist/llms.txt dist/sitemap.xml site/",
+    "build": "python3 build.py && rm -rf site && cp -R dist site",
     "landmarks": "node tools/pack-night.mjs",
     "preview": "python3 build.py && python3 -m http.server 5173 -d dist"
   },

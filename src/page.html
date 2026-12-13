@@ -2,9 +2,9 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Oscar Charmetant</title>
-<meta name="claude:search" content="A personal website built as a 3D night-time train ride with optional lo-fi music and train sounds. It opens in first person on a station platform under a departure board; a scroll walks you onto a silver train past seated passengers to a seat, the doors close, and a Start the ride button sends the train through a night city to thirteen coloured stations. Stops have tappable models, such as a bakery beside a supermarket, a marathon finish line with fireworks, a small New York skyline and a football stadium, lit frames showing the owner&#39;s photos, and buttons that open photos, a resume and project previews. A Work page lists coursework, work projects and photo sets like a departures board.">
+<!--__PRELOAD__-->
 <meta name="theme-color" content="#000000">
 <meta name="description" content="Oscar Charmetant: IB Diploma student in Brisbane on Brisbane City FC’s 2027 media team, heading for the business side of football. A 3D train ride through his work.">
 <link rel="canonical" href="__SITE_URL__/">
@@ -12,6 +12,15 @@
 <meta property="og:title" content="Oscar Charmetant">
 <meta property="og:description" content="IB Diploma student in Brisbane on Brisbane City FC’s 2027 media team, heading for the business side of football.">
 <meta property="og:url" content="__SITE_URL__/">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon-48.png" sizes="48x48" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta property="og:site_name" content="Oscar Charmetant">
+<meta property="og:image" content="__SITE_URL__/share.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A silver train at a station platform at night, under a sign that reads Oscar Charmetant.">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="alternate" type="text/plain" href="__SITE_URL__/llms.txt" title="Summary for AI assistants">
 <script type="application/ld+json">__PERSON_JSONLD__</script>
 <style>
@@ -22,13 +31,14 @@
    TYPE   Helvetica Neue (Heros as fallback), regular and medium, as on the station signs
    LAYOUT laptop: scene full-bleed, signs in the left column; phone: scene on top, signs at the bottom */
 /*__FONTS__*/
-:root{color-scheme:dark;--night:#0a1222;--panel:#0f1729;--ink:#eef2f8;--mute:#9aa7bf;--edge:rgba(255,255,255,.2);--s:#00933C;--b:#FF6319;--c:#0039A6;--plan:#7d8aa6;--gut:max(5vw,16px);--bar:80px;--font:"Helvetica Neue","Heros",Helvetica,Arial,sans-serif}
+:root{color-scheme:dark;--night:#0a1222;--panel:#0f1729;--ink:#eef2f8;--mute:#9aa7bf;--edge:rgba(255,255,255,.2);--s:#00933C;--b:#FF6319;--c:#0039A6;--plan:#7d8aa6;--gut:max(5vw,16px,env(safe-area-inset-left),env(safe-area-inset-right));--bar:80px;--font:"Helvetica Neue","Heros",Helvetica,Arial,sans-serif}
 @media (max-width:599px){:root{--bar:70px}}
 *{box-sizing:border-box;min-width:0}
 html{-webkit-text-size-adjust:100%;scroll-padding-top:var(--bar)}
 @media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
 body{margin:0;background:var(--night);color:var(--ink);font:400 17px/1.5 var(--font);overflow-x:clip;-webkit-font-smoothing:antialiased}
 a{color:inherit}
+a,button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .nw{white-space:nowrap}
 a:focus-visible,button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -39,10 +49,12 @@ a:focus-visible,button:focus-visible{outline:3px solid #fff;outline-offset:3px}
   .cl-black .act{flex-wrap:nowrap;gap:6px}
   .cl-black .act button{min-height:40px;padding:0 13px 0 11px;font-size:14px;gap:6px}
   .cl-black .act button svg{width:15px;height:15px}
-  .overview ol{display:block!important;columns:2;column-gap:16px}
+  .overview ol{display:block!important;columns:2;column-gap:20px}
   .overview li{break-inside:avoid;margin-bottom:6px}
   .overview b{font-size:14px}
-} /* phones: the list in two columns and the buttons on one row, so the black screen needs no scrolling */
+}
+@media (max-width:389px){.cl-black .act{gap:5px}.cl-black .act button{padding:0 10px;font-size:13px}.cl-black .act button svg{display:none}}
+/* phones: the list in two columns and the buttons on one row, so the black screen needs no scrolling */
 @media (min-width:900px){.overview ol{display:block!important;columns:2;column-gap:22px}.overview li{break-inside:avoid;margin-bottom:10px}} /* laptops: same text size, two columns, no scrolling */
 @media (max-width:899px){#askai-end .ai-row{flex-wrap:nowrap;gap:6px}#askai-end .askai a.ai-btn{padding:0 10px;min-height:32px;font-size:12.5px}}
 @media (max-width:899px) and (max-height:760px){.cl-black .end .sign #copy{display:none}.cl-black .end .sign .copy{padding-top:10px;padding-bottom:10px}.cl-black .end .sign .plate h2{font-size:22px}.cl-black .overview h2{font-size:19px;margin-bottom:6px}.cl-black .overview h3{margin:10px 0 6px}} /* short phones */
@@ -86,13 +98,19 @@ a:focus-visible,button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .snd[aria-pressed="true"] .eq{display:inline-flex}
 @keyframes eq{0%,100%{transform:scaleY(.3)}50%{transform:scaleY(1)}}
 .home .who{visibility:hidden}
+@media (max-width:899px){.home .contact .who{display:none}}
+@media (max-width:374px){.bar .name{font-size:15.5px}.bar .contact a{font-size:15px;padding:0 6px}}
 .line{position:absolute;left:var(--gut);right:var(--gut);bottom:11px;height:2px;background:rgba(255,255,255,.18)}
 .ticks a{position:absolute;top:1px;width:24px;height:24px;transform:translate(-50%,-50%);display:grid;place-items:center;outline-offset:-2px}
 .ticks a::after{content:"";width:8px;height:8px;border-radius:50%;background:var(--c);transition:transform .2s}
 .ticks a.p::after{background:#000;box-shadow:inset 0 0 0 2px var(--c)}
-.ticks a:hover::after{transform:scale(1.6)}
+@media (hover:hover){.ticks a:hover::after{transform:scale(1.6)}}
+/* while the scene is being prepared, a light runs along the line */
+html:not(.ready):not(.flat) .line::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,#fff,transparent) no-repeat 0 0/28% 100%;animation:arriving 1.3s linear infinite}
+@keyframes arriving{from{background-position:-40% 0}to{background-position:140% 0}}
 .pos{position:absolute;top:1px;left:0;width:16px;height:16px;border-radius:50%;border:2.5px solid #fff;background:rgba(0,0,0,.5);transform:translate(-50%,-50%);pointer-events:none;box-shadow:0 0 12px rgba(255,255,255,.55)}
-@media (max-width:599px){.bar{gap:10px;padding:10px var(--gut) 20px}.now{gap:10px}.sdot{width:20px;height:20px}.name{font-size:20px}.state{font-size:12px}.contact .long{display:none}.contact .short{display:inline-flex}}
+@media (max-width:599px){.bar{gap:10px;padding:10px var(--gut) 20px}.now{gap:10px}.sdot{width:20px;height:20px}.now{gap:8px}.sdot{width:14px;height:14px}.name{font-size:17px}.state{font-size:12px}.contact .long{display:none}.contact .short{display:inline-flex}.contact a{min-height:38px;padding:0 8px;font-size:16px}.snd{min-width:38px;min-height:38px;padding:0 6px;margin-right:0}
+  .ticks a{width:32px;height:24px;transform:translate(-50%,-9px);place-items:start center;padding-top:5px}} /* the dots' tap areas start below the buttons above them */
 </style>
 <header class="bar home">
   <div class="now" aria-hidden="true">
@@ -105,7 +123,7 @@ a:focus-visible,button:focus-visible{outline:3px solid #fff;outline-offset:3px}
     <a href="#work">Work</a>
     <a class="long" href="about.html">About</a>
     <a class="long" href="mailto:oscarcharmetant@gmail.com">Email</a>
-    <a class="long" href="https://www.instagram.com/oct_visuals/">@oct_visuals</a>
+    <a class="long" href="https://www.instagram.com/oct_visuals/" target="_blank" rel="noopener">@oct_visuals</a>
     <a class="short" href="#contact">Contact</a>
   </nav>
   <nav class="line" aria-label="Stops"><span class="ticks"></span><span class="pos" aria-hidden="true"></span></nav>
@@ -145,6 +163,7 @@ main{position:relative;z-index:2;padding-top:var(--bar)}
 .flat .flycap,.in-work .flycap{display:none!important}
 .overview{position:fixed;z-index:4;top:calc(var(--bar) + 26px);right:var(--gut);width:min(440px,calc(100vw - 2 * var(--gut)));max-height:calc(100svh - var(--bar) - 160px);overflow:auto;color:#fff;opacity:0;transform:translateY(10px);transition:opacity .7s ease .2s,transform .7s ease .2s}
 .overview.in{opacity:1;transform:none}
+.overview{padding-left:8px} /* room for the dots, which sit on the line at the edge */
 .overview h2{margin:0 0 14px;font-size:30px;font-weight:500;letter-spacing:-.02em}
 .overview h3{margin:20px 0 10px;font-size:15px;font-weight:500;color:#aeb8cc}
 .overview ol{list-style:none;margin:0;padding:0 0 0 14px;border-left:2px solid rgba(255,255,255,.35);display:grid;gap:10px}
@@ -156,7 +175,7 @@ main{position:relative;z-index:2;padding-top:var(--bar)}
 .overview a:hover b{text-decoration:underline;text-underline-offset:3px}
 .overview b{font-size:16px;font-weight:500}
 .overview span{font-size:13px;color:#aeb8cc}
-@media (max-width:899px){.overview{top:calc(var(--bar) + 14px);left:16px;right:16px;width:auto;max-height:calc(var(--ovh, 50svh))}.overview h2{font-size:22px;margin-bottom:10px}.overview ol{gap:6px}.overview b{font-size:15px}.overview span{display:none}.overview li::before{top:5px}}
+@media (max-width:899px){.overview{top:calc(var(--bar) + 14px);left:8px;right:16px;width:auto;max-height:calc(var(--ovh, 50svh))}.overview h2{font-size:22px;margin-bottom:10px}.overview ol{gap:6px}.overview b{font-size:15px}.overview span{display:none}.overview li::before{top:5px}}
 .flat .overview,.in-work .overview{display:none!important}
 .ticket{position:fixed;z-index:4;right:var(--gut);bottom:22px;display:grid;gap:8px;padding:10px 16px 12px;background:#f4ecdc;color:#1d2230;border-radius:5px;box-shadow:0 12px 30px rgba(0,0,0,.45);pointer-events:none;opacity:0;transform:translateY(12px);transition:opacity .5s ease,transform .5s ease;-webkit-mask:radial-gradient(circle at 0 50%,transparent 6px,#000 6.5px) left/51% 100% no-repeat,radial-gradient(circle at 100% 50%,transparent 6px,#000 6.5px) right/51% 100% no-repeat;mask:radial-gradient(circle at 0 50%,transparent 6px,#000 6.5px) left/51% 100% no-repeat,radial-gradient(circle at 100% 50%,transparent 6px,#000 6.5px) right/51% 100% no-repeat}
 .tk-on .ticket{opacity:1;transform:none}
@@ -212,9 +231,10 @@ main{position:relative;z-index:2;padding-top:var(--bar)}
 .chip{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px 0 12px;font:inherit;font-size:15px;line-height:1.2;color:#fff;background:transparent;border:1.5px solid rgba(255,255,255,.75);border-radius:999px;text-decoration:none;cursor:pointer}
 .chip svg{width:18px;height:18px;flex:none}
 .chip em{font-style:normal;font-size:13px;color:var(--mute)}
-.chip:hover{background:#fff;color:#000}
-.chip:hover em{color:#3a4458}
+@media (hover:hover){.chip:hover{background:#fff;color:#000}.chip:hover em{color:#3a4458}}
+.chip:active{background:#fff;color:#000}
 .copy p{margin:0}
+.copy p.ev{margin-top:16px}
 
 .hero{--hgap:5vh;min-height:100svh;padding:var(--hgap) var(--gut) 0}
 html.locked,html.locked body{overflow:hidden;overscroll-behavior:none}
@@ -297,7 +317,9 @@ html.locked,html.locked body{overflow:hidden;overscroll-behavior:none}
 .flatmap svg{display:block;width:100%;max-height:calc(100svh - 140px)}
 @media (max-width:899px){.flat .hero{grid-template-columns:minmax(0,1fr)}}
 .flat .stop{min-height:auto;padding:5vh var(--gut)}
-@media (max-width:599px){.hero{--hgap:12px}.depart .plate{padding:22px 16px 12px}.depart .copy{padding:14px 16px 16px}.depart h1{font-size:28px}.lede{font-size:19px}.facts{font-size:15px;gap:5px;margin-top:12px}.legend{margin-top:14px;gap:6px 16px;font-size:14px}.cue{margin-top:12px!important;font-size:13px}}
+@media (max-width:599px){.hero{--hgap:12px}.depart .plate{padding:22px 16px 12px}.depart .copy{padding:14px 16px 16px}.depart h1{font-size:28px}.lede{font-size:19px}.facts{font-size:15px;gap:5px;margin-top:12px}.legend{margin-top:14px;gap:6px 16px;font-size:14px}.cue{margin-top:12px!important;font-size:13px}.depart .acts{gap:5px;margin-top:14px}.depart .chip{gap:5px;padding:0 10px;font-size:13.5px}.depart .chip svg{width:16px;height:16px}}
+@media (max-width:389px){.depart .chip{padding:0 8px;font-size:13px}.depart .acts{gap:4px}.depart .chip svg{width:14px;height:14px}}
+@media (max-width:599px) and (max-height:720px){.depart .cue{display:none}.depart .plate{padding:18px 16px 10px}.lede{font-size:18px}.facts{font-size:14.5px;margin-top:10px}.legend{margin-top:11px}} /* short phones: leaves room for the prompt under the sign */
 </style>
 <section class="hero" id="top" data-scene="hero" style="--stop:#f5f5f5">
   <div class="depart">
@@ -306,7 +328,7 @@ html.locked,html.locked body{overflow:hidden;overscroll-behavior:none}
       <p class="lede">On Brisbane City FC’s media team for 2027, heading for the business side of the game.</p>
       <ul class="facts">
         <li>I’m an IB Diploma student in Brisbane, finishing in November&nbsp;2027.</li>
-        <li>I shoot photo and video as <a href="https://www.instagram.com/oct_visuals/">@oct_visuals</a>.</li>
+        <li>I shoot photo and video as <a href="https://www.instagram.com/oct_visuals/" target="_blank" rel="noopener">@oct_visuals</a>.</li>
         <li>I speak English and French.</li>
         <li>I hold French, Australian and American passports.</li>
       </ul>
@@ -452,11 +474,14 @@ html.locked,html.locked body{overflow:hidden;overscroll-behavior:none}
 .mail{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:14px 0 4px!important}
 .mail a{font-size:21px;font-weight:500;text-decoration-thickness:1.5px;text-underline-offset:4px;overflow-wrap:anywhere}
 .mail button{font:inherit;font-size:15px;color:var(--ink);background:transparent;border:1.5px solid var(--ink);border-radius:999px;min-height:44px;padding:0 16px;cursor:pointer}
-.mail button:hover{background:#fff;color:#000}
+@media (hover:hover){.mail button:hover{background:#fff;color:#000}}
 .ig{margin-top:6px!important}
 .ig a{text-underline-offset:4px}
 .upd{margin:14px 0 0;font-size:14px;color:var(--mute)}
 .upd.credit{margin-top:4px;font-size:12px}
+@media (max-width:599px){.mail{flex-wrap:nowrap;gap:10px}.mail a{font-size:clamp(16px,4.7vw,18px)}.mail button{padding:0 14px;font-size:14px}.end .ev{gap:5px}.end .ev .chip{gap:5px;padding:0 10px;font-size:13.5px}.end .ev .chip svg{display:none}}
+@media (max-width:389px){.end .ev .chip{padding:0 9px;font-size:13px}.mail a{font-size:15.5px}.mail button{padding:0 12px}}
+@media (max-width:599px) and (max-height:720px){.end .plate{padding:18px 16px 10px}.end .plate h2{font-size:23px}.end .copy{padding:11px 16px 14px;font-size:16px;line-height:1.4}.end .mail{margin:8px 0 2px!important}.end .ig{margin-top:2px!important}.end .copy p.ev{margin-top:10px}.end .upd{margin-top:8px;font-size:12px}.end .upd.credit{margin-top:2px;font-size:11px;line-height:1.35}}
 </style>
 <section class="stop end" id="contact" data-scene="end">
   <div class="end-wrap">
@@ -466,7 +491,7 @@ html.locked,html.locked body{overflow:hidden;overscroll-behavior:none}
       <div class="copy">
         <p>Photos or video to shoot, a business project, or a role to fill? Tell me about it.</p>
         <p class="mail"><a id="mail" href="mailto:oscarcharmetant@gmail.com">oscarcharmetant@gmail.com</a><button type="button" id="copy">Copy</button></p>
-        <p class="ig"><a href="https://www.instagram.com/oct_visuals/">@oct_visuals</a> on Instagram</p>
+        <p class="ig"><a href="https://www.instagram.com/oct_visuals/" target="_blank" rel="noopener">@oct_visuals</a> on Instagram</p>
         <p class="ev"><a class="chip" href="#work"><span>All my work</span></a><a class="chip" href="about.html"><span>About me</span></a><button type="button" class="chip" id="tostart"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 15.5V4.5M5 9.5l5-5 5 5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Back to the start</span></button></p>
       </div>
     </article>
@@ -491,7 +516,7 @@ html.locked,html.locked body{overflow:hidden;overscroll-behavior:none}
 .v-close{position:absolute;right:10px;top:16px;width:44px;height:44px;display:grid;place-items:center;border:0;border-radius:50%;background:transparent;color:#fff;cursor:pointer}
 .v-close svg{width:22px;height:22px}
 .v-close:hover{background:rgba(255,255,255,.12)}
-.v-strip{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;padding:18px 20px;background:#060b16;flex:1 1 auto;min-height:0}
+.v-strip{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;padding:18px 20px;scroll-padding:0 20px;background:#060b16;flex:1 1 auto;min-height:0}
 .v-strip>figure{flex:none;margin:0;scroll-snap-align:start;height:min(56svh,520px)}
 .v-page.page{aspect-ratio:1/1.414}
 .v-page.slides{aspect-ratio:16/9;max-width:calc(100vw - 72px);height:auto;width:min(760px,calc(100vw - 72px))}
@@ -502,6 +527,7 @@ html.locked,html.locked body{overflow:hidden;overscroll-behavior:none}
 .v-strip.read{display:block;overflow:auto;scroll-snap-type:none;height:min(72svh,820px)}
 .v-strip.read>figure{height:auto;width:min(780px,100%);margin:0 auto 16px}
 .v-strip.read>figure img{height:auto}
+.v-strip>figure:only-child{margin:0 auto}
 .v-photo.empty{aspect-ratio:3/2;height:min(44svh,400px);background:#141d33;border-radius:3px;overflow:hidden}
 .v-photo.empty svg{display:block;width:100%;height:100%}
 .pg{height:100%;background:#f7f8fa;color:#111;padding:9% 9%;display:flex;flex-direction:column;gap:4.2%;overflow:hidden;border-radius:2px}
@@ -518,7 +544,7 @@ html.locked,html.locked body{overflow:hidden;overscroll-behavior:none}
 .v-actions{display:flex;flex-wrap:wrap;gap:8px}
 .v-actions .chip[hidden]{display:none}
 .v-prev,.v-next{width:44px;padding:0;justify-content:center}
-@media (max-width:599px){.v-head{padding:20px 56px 12px 16px}.v-strip{padding:14px 16px;gap:12px}.v-strip>figure{height:min(52svh,440px)}.v-foot{padding:12px 16px 16px}}
+@media (max-width:599px){.v-head{padding:20px 56px 12px 16px}.v-strip{padding:14px 16px;gap:12px;scroll-padding:0 16px}.v-strip>figure{height:min(52svh,440px)}.v-foot{padding:12px 16px 16px}}
 </style>
 <dialog class="viewer" id="viewer" aria-labelledby="v-title">
   <div class="v-head"><span class="v-buls"></span><div><p class="v-meta"></p><h2 id="v-title"></h2></div><button type="button" class="v-close" aria-label="Close"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></div>
@@ -559,14 +585,41 @@ button.w-row:hover,a.w-row:hover{background:#111a2e}
 .w-status.marked{color:#d9e0ec;border-style:dotted}
 .w-foot{max-width:1100px;margin:8vh auto 0;display:grid;gap:6px;color:#d9e0ec}
 .w-foot p{margin:0}
+.work .askai{max-width:1100px;margin-left:auto;margin-right:auto}
 .w-foot a{text-underline-offset:4px}
 @media (max-width:760px){.w-row{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"b s" "m m" "w w";gap:6px 12px;padding:14px 16px}.w-b{grid-area:b}.w-main{grid-area:m}.w-when{grid-area:w;font-size:14px;color:var(--mute)}.w-status{grid-area:s}.w-row.nob{grid-template-areas:"m s" "w w"}.w-row.nob .w-b{display:none}.w-group h2{padding-left:16px}}
 </style>
+<style>
+/* a phone on its side: little height, so signs get wider and shorter and everything fits under the bar */
+@media (max-width:899px) and (max-height:500px){
+  :root{--bar:62px}
+  .bar{padding:9px var(--gut) 18px}.bar .sdot{width:16px;height:16px}.bar .name{font-size:18px}.bar .state{font-size:11px}.bar .contact a,.bar .snd{min-height:34px}.bar .ticks a{height:22px;transform:translate(-50%,-9px);place-items:start center;padding-top:5px}
+  .hero{--hgap:8px}
+  .depart{width:min(calc(100vw - 2 * var(--gut)),620px)}
+  .depart .plate{padding:15px 16px 8px;border-bottom-width:4px}.depart h1{font-size:22px}.depart .copy{padding:10px 16px 12px}.lede{font-size:16px}
+  .depart .facts{grid-template-columns:1.25fr 1fr;gap:3px 16px;margin-top:8px;font-size:13px}.depart .legend,.depart .cue{display:none}
+  .depart .acts{margin-top:10px;gap:6px}.depart .chip{min-height:38px;font-size:13.5px}
+  .nudge,.startride,.act{bottom:calc(10px + env(safe-area-inset-bottom))}
+  .nudge{padding:5px 18px 5px 12px;font-size:15px}.nudge .n-glyph,.nudge[data-kind] .n-glyph{width:20px;height:26px}
+  .startride button{min-height:44px;font-size:16px}
+  .stop{padding:0 var(--gut) 10px}.sign,.here .sign{width:min(58vw,520px);max-width:none}
+  .sign .plate{padding:14px 14px 7px 16px;border-bottom-width:4px}.sign .plate h2{font-size:20px}.sign .bul{width:21px;height:21px;font-size:12px}
+  .sign .copy{padding:9px 16px 12px;font-size:14.5px;line-height:1.38}.sign .when{font-size:12px;margin-bottom:2px!important}.sign .legs{gap:6px}
+  .sign .ev,.sign .copy p.ev{margin-top:9px;gap:6px}.sign .chip{min-height:38px;padding:0 11px;font-size:13.5px}.sign .chip em{font-size:12px}
+  .cliff .end{padding:0 var(--gut) 8px}.end .ig,.end .upd:not(.credit){display:none}.end .mail{margin:6px 0 0!important}.mail a{font-size:16px}.mail button{min-height:36px;font-size:14px}.end .upd.credit{margin-top:5px;font-size:10.5px}
+  .cl-black #askai-end{display:none}
+  .runbar{left:auto!important;right:var(--gut);bottom:calc(24px + env(safe-area-inset-bottom))!important;width:30vw;transform:translateY(8px)}.runbar.in{transform:none}
+  .cl-black .act{left:auto!important;right:var(--gut);bottom:calc(10px + env(safe-area-inset-bottom))!important;flex-direction:column;align-items:stretch;width:30vw;transform:translateY(12px)}.cl-black .act.in{transform:none}
+  .cl-black .act button{min-height:36px;justify-content:center}
+  .overview{top:calc(var(--bar) + 6px);left:calc(var(--gut) - 8px);right:var(--gut);max-height:calc(100svh - var(--bar) - 136px)!important}
+  .cl-black .overview h2{font-size:16px;margin-bottom:5px}.cl-black .overview h3{margin:5px 0 4px;font-size:13px}.overview li{margin-bottom:3px}.overview b{font-size:13px}.overview li::before{top:4px}
+}
+</style>
 <section class="work" id="work" hidden aria-labelledby="work-title">
-  <header class="w-bar"><a class="w-back" href="#ride"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 4.5L7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Back to the ride</a><nav aria-label="Contact"><a href="#work-contact">Email</a><a href="https://www.instagram.com/oct_visuals/">@oct_visuals</a></nav></header>
+  <header class="w-bar"><a class="w-back" href="#ride"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 4.5L7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Back to the ride</a><nav aria-label="Contact"><a href="#work-contact">Email</a><a href="https://www.instagram.com/oct_visuals/" target="_blank" rel="noopener">@oct_visuals</a></nav></header>
   <div class="w-head"><h1 id="work-title" tabindex="-1">Work</h1><p class="w-lede">The files behind the stops: coursework, case studies, photos and things I build.</p></div>
   <div id="w-boards"></div>
-  <footer class="w-foot" id="work-contact"><p>Oscar Charmetant, Brisbane</p><p><a href="mailto:oscarcharmetant@gmail.com">oscarcharmetant@gmail.com</a></p><p><a href="https://www.instagram.com/oct_visuals/">@oct_visuals</a> on Instagram</p></footer><!--__ASKAI_WORK__-->
+  <footer class="w-foot" id="work-contact"><p>Oscar Charmetant, Brisbane</p><p><a href="mailto:oscarcharmetant@gmail.com">oscarcharmetant@gmail.com</a></p><p><a href="https://www.instagram.com/oct_visuals/" target="_blank" rel="noopener">@oct_visuals</a> on Instagram</p></footer><!--__ASKAI_WORK__-->
 </section>
 
 <!--__APP__-->

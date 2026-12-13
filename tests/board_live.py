@@ -1,12 +1,13 @@
 """Run the real opening on the clock: scroll to board, wait for the button, start the ride, check the hand-off."""
 import sys, time
 from playwright.sync_api import sync_playwright
-sys.path.insert(0, __import__("pathlib").Path(__file__).parent.as_posix()); from serve import site_url
+import os as _o, sys as _s; _R = _o.path.dirname(_o.path.dirname(_o.path.abspath(__file__))); _s.path.insert(0, _R); _o.chdir(_R); _o.makedirs('shots', exist_ok=True)
+from serve import site_url, GPU
 dev = sys.argv[1] if len(sys.argv) > 1 else "laptop"
 how = sys.argv[2] if len(sys.argv) > 2 else "wheel"
 vp = {"laptop": dict(viewport={"width": 1280, "height": 800}), "phone": dict(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)}[dev]
 with sync_playwright() as p:
-    b = p.chromium.launch(args=["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"])
+    b = p.chromium.launch(**GPU)
     ctx = b.new_context(**vp); pg = ctx.new_page(); errs = []
     pg.on("pageerror", lambda e: errs.append(str(e)[:300])); pg.on("console", lambda m: errs.append(m.text[:300]) if m.type == "error" else None)
     pg.goto(site_url()); pg.wait_for_timeout(3500)

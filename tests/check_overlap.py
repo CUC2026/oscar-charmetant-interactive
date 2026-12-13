@@ -1,6 +1,6 @@
 import sys
-sys.path.insert(0, __import__('os').path.dirname(__import__('os').path.dirname(__import__('os').path.abspath(__file__))))
-from serve import site_url
+import os as _o, sys as _s; _R = _o.path.dirname(_o.path.dirname(_o.path.abspath(__file__))); _s.path.insert(0, _R); _o.chdir(_R); _o.makedirs('shots', exist_ok=True)
+from serve import site_url, GPU
 from playwright.sync_api import sync_playwright
 JS = r"""() => {
   const sel = 'button, a, .chip, h1, h2, h3, p, li, .goal, .ringcap, .toast, .nudge, .runbar, .ticket, .act, .sign';
@@ -23,11 +23,11 @@ JS = r"""() => {
 }"""
 STATES = ['hero', 'stop', 'contact', 'ready', 'fly', 'black', 'work', 'about']
 with sync_playwright() as p:
-    b = p.chromium.launch(args=["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"])
+    b = p.chromium.launch(**GPU)
     for name, vp in [('laptop', dict(viewport={"width": 1280, "height": 800})), ('phone', dict(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True))]:
         pg = b.new_page(**vp); pg.goto(site_url()); pg.wait_for_timeout(2500)
         def check(state):
-            pg.wait_for_timeout(1800); r = pg.evaluate(JS); pg.screenshot(path=f'/tmp/ov_{name}_{state}.png')
+            pg.wait_for_timeout(1800); r = pg.evaluate(JS); pg.screenshot(path=f'shots/ov_{name}_{state}.png')
             print(f'{name:6} {state:8}', 'ok' if not r else r[:8])
         check('hero')
         pg.evaluate("window.__board()"); ys = pg.evaluate("window.__ys()")

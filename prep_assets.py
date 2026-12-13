@@ -96,13 +96,13 @@ pad = 70
 canvas = Image.new('RGB', (x1 - x0 + 2 * pad, y1 - y0 + 2 * pad), (255, 255, 255))
 canvas.paste(ban.crop((x0, y0, x1, y1)), (pad, pad)); ban = canvas
 ban = ban.resize((1024, round(1024 * ban.height / ban.width)), Image.LANCZOS)
-ban.save(OUT / 'logos' / 'banette.png'); print('banette', ban.size)
+ban.save(OUT / 'logos' / 'banette.webp', quality=90, method=6); print('banette', ban.size)
 
 col = load('fc1f1a6a-image.png')
 x0, y0, x1, y1 = bbox_of(col, lambda p: p[0] > 200 and p[1] > 200 and p[2] > 200)
 pad = 46
 col = col.crop((x0 - pad, y0 - pad, x1 + pad, y1 + pad)).resize((768, round(768 * (y1 - y0 + 2 * pad) / (x1 - x0 + 2 * pad))), Image.LANCZOS)
-col.save(OUT / 'logos' / 'coles.png'); print('coles', col.size)
+col.save(OUT / 'logos' / 'coles.webp', quality=90, method=6); print('coles', col.size)
 
 crest = load('8a88f294-image.png')
 bgc = crest.getpixel((20, 20))
@@ -116,4 +116,4 @@ for y in range(crest.height):
         if dist < 40: px[x, y] = (r, g, b, 0)
         elif dist < 110: px[x, y] = (r, g, b, round(255 * (dist - 40) / 70))
 crest = crest.resize((512, round(512 * crest.height / crest.width)), Image.LANCZOS)
-crest.save(OUT / 'logos' / 'bcfc-crest.png'); print('crest', crest.size, 'bg', bgc)
+crest.save(OUT / 'logos' / 'bcfc-crest.webp', quality=90, method=6); print('crest', crest.size, 'bg', bgc)

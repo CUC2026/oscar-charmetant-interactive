@@ -4,7 +4,8 @@ names: b<ub>[g][d<doors>] the opening held at ub (0 = sign, 0.66 = seated, 1 = d
        optional :<speed> suffix to render as if the train were moving; 'end' = last anchor."""
 import sys, json, pathlib, time
 from playwright.sync_api import sync_playwright
-import sys as _s; _s.path.insert(0, str(__import__("pathlib").Path(__file__).parent)); from serve import site_url
+import os as _o, sys as _s; _R = _o.path.dirname(_o.path.dirname(_o.path.abspath(__file__))); _s.path.insert(0, _R); _o.chdir(_R); _o.makedirs('shots', exist_ok=True)
+from serve import site_url, GPU
 
 root = pathlib.Path(__file__).parent
 url = site_url()
@@ -17,7 +18,7 @@ devices = {
 }
 dev = sys.argv[1]; names = sys.argv[2:]
 with sync_playwright() as p:
-    b = p.chromium.launch(args=["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"])
+    b = p.chromium.launch(**GPU)
     ctx = b.new_context(**devices[dev])
     ctx.add_init_script("window.__STILL = true;")
     page = ctx.new_page()
