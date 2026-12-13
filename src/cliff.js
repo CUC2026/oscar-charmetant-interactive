@@ -203,12 +203,6 @@ void main(){
     group.add(new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 })));
   }
 
-  // ---------- city lights reflected where the cities meet the water ----------
-  const reflect = []; // [x, z, colour, width, length, opacity]
-  for (const poly of [NYS, FAR]) for (let i = 0; i < poly.length; i++) {
-    const [x0, z0] = poly[i], [x1, z1] = poly[(i + 1) % poly.length], len = Math.hypot(x1 - x0, z1 - z0);
-    for (let f = 0.05; f < 1; f += 14 / len) { const x = lerp(x0, x1, f), z = lerp(z0, z1, f); if (CITY.some(([cx, cz, r]) => Math.hypot(x - cx, z - cz) < r)) reflect.push([x, z - 3, 0xffc890, 2.2, 30, 0.2]); }
-  }
   // ---------- a small town on the shore by the stadium ----------
   const geoB = new THREE.BoxGeometry(1, 1, 1); geoB.translate(0, 0.5, 0);
   { const uv = geoB.attributes.uv; for (let i = 8; i < 16; i++) uv.setXY(i, 0.01, 0.01); }
@@ -410,8 +404,8 @@ void main(){
     });
     const roofG = new THREE.CylinderGeometry(0.5 * 0.78, 0.5, 1, 4, 1, false, Math.PI / 4).scale(1.414, 1, 1.414).translate(0, 0.5, 0).toNonIndexed();
     roofG.computeVertexNormals();
-    const zincTop = new THREE.MeshStandardMaterial({ color: 0x7c8696, roughness: 0.5, metalness: 0.3, flatShading: true });
-    const roofs = new THREE.InstancedMesh(roofG, [new THREE.MeshStandardMaterial({ map: dormers, emissive: 0xffffff, emissiveMap: dormers, emissiveIntensity: 0.22, roughness: 0.5, metalness: 0.25, flatShading: true }), zincTop, zincTop], blocks.length);
+    const zincTop = new THREE.MeshStandardMaterial({ color: 0x7c8696, roughness: 1, metalness: 0, flatShading: true });
+    const roofs = new THREE.InstancedMesh(roofG, [new THREE.MeshStandardMaterial({ map: dormers, emissive: 0xffffff, emissiveMap: dormers, emissiveIntensity: 0.22, roughness: 1, metalness: 0, flatShading: true }), zincTop, zincTop], blocks.length);
     const cornice = new THREE.InstancedMesh(new THREE.BoxGeometry(1.03, 0.22, 1.03).translate(0, -0.11, 0), new THREE.MeshStandardMaterial({ color: 0xd9ccb4, roughness: 0.8 }), blocks.length);
     const chim = new THREE.InstancedMesh(new THREE.BoxGeometry(0.45, 0.7, 0.9).translate(0, 0.35, 0), new THREE.MeshStandardMaterial({ color: 0x9a6f5a, roughness: 0.9 }), blocks.length * 2);
     const sc = new THREE.Vector3(), pp = new THREE.Vector3();
@@ -426,8 +420,6 @@ void main(){
       }
     });
     group.add(body, roofs, cornice, chim);
-    for (const b of blocks) if (rnd() < 0.08 && landSD(b.x, b.z) < 30) reflect.push([b.x, b.z, 0xffc890, 2, 26, 0.18]);
-
   }
   // ---------- the Arc de Triomphe on its star of avenues, floodlit ----------
   const arcTop = new THREE.Vector3(ARC[0], 0, ARC[1]);
@@ -488,14 +480,7 @@ void main(){
     return { id, pos, d: best * flightLen, group: g, mat, disc: disc.material, ring2 };
   });
 
-  reflect.push([EIFFEL[0] + 30, 244, 0xffb860, 9, 60, 0.4], [NYC[0] - 30, 250, 0xffd29a, 14, 60, 0.3], [NYC[0] - 5, 244, 0xffd29a, 10, 50, 0.28], [STATUE[0], STATUE[1] - 16, 0xffc070, 3, 30, 0.45], [ARC[0] + 40, 232, 0xffe0b0, 5, 40, 0.25]);
-  const refl = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2).translate(0, 0, -0.5), new THREE.MeshBasicMaterial({ map: T.glow, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }), reflect.length);
-  reflect.forEach(([, , c, , , o], i) => refl.setColorAt(i, new THREE.Color(c).multiplyScalar(o * 2.2)));
-  refl.renderOrder = 3; refl.frustumCulled = false; group.add(refl);
-  const rm4 = new THREE.Matrix4(), rq = new THREE.Quaternion(), rUp = new THREE.Vector3(0, 1, 0), rP = new THREE.Vector3(), rS = new THREE.Vector3();
   function update(t, dt, eqK, camPos) {
-    if (camPos) reflect.forEach(([x, z, , w, len], i) => { rq.setFromAxisAngle(rUp, Math.atan2(x - camPos.x, z - camPos.z)); rm4.compose(rP.set(x, SEA + 0.35, z), rq, rS.set(w * (0.9 + 0.1 * Math.sin(t * 2 + i)), 1, len)); refl.setMatrixAt(i, rm4); });
-    refl.instanceMatrix.needsUpdate = true;
     seaU.time.value = t;
     for (const g of gates) { g.ring2.rotation.z = t * 0.4; }
     if (!glider.worn) ring.material.opacity = eqK * (0.4 + 0.3 * Math.sin(t * 3));

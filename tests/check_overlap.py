@@ -3,7 +3,7 @@ import os as _o, sys as _s; _R = _o.path.dirname(_o.path.dirname(_o.path.abspath
 from serve import site_url, GPU
 from playwright.sync_api import sync_playwright
 JS = r"""() => {
-  const sel = 'button, a, .chip, h1, h2, h3, p, li, .goal, .ringcap, .toast, .nudge, .runbar, .ticket, .act, .sign';
+  const sel = 'button, a, .chip, h1, h2, h3, p, li, .goal, .ringcap, .toast, .nudge, .runbar, .act, .sign';
   const vis = e => { const r = e.getBoundingClientRect(); if (r.width < 2 || r.height < 2 || r.bottom < 0 || r.top > innerHeight || r.right < 0 || r.left > innerWidth) return null;
     for (let x = e; x && x !== document.body; x = x.parentElement) { const s = getComputedStyle(x); if (s.display === 'none' || s.visibility === 'hidden' || +s.opacity < 0.15) return null; if (x.classList.contains('sr-only')) return null; }
     return r; };

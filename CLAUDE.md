@@ -30,7 +30,7 @@ Live site: https://oscar-charmetant-interactive.vercel.app (Vercel deploys `main
 - `src/models.js` — stop models, the train, people (`buildPerson`), the first station (flags, sign, city clocks, suitcase, forecourt).
 - `src/cliff.js` — the cliff, sea, New York, Paris (Haussmann blocks, Arc de Triomphe), landmarks, glider, flight path and rings.
 - `src/world.js` — the city along the ride. `src/tex.js` — textures drawn in code. `src/audio.js` — sound.
-- `src/page.html` — all text, cards, styles. `src/about.html` — the About page. `src/content.js` — work items. `src/viewer.js` — the Work page and viewer.
+- `src/page.html` — all text, cards, styles. `src/about.html` — the About page. `src/content.js` — work items. `src/viewer.js` — the Work page and viewer. `src/pages.css` — the header and panels shared by the Work, About and 404 pages: change them there, not page by page.
 - `build.py` — builds `dist/`: the page, the script, fonts and landmark models in `dist/assets/` (names change with their contents, so browsers keep them for good; see `vercel.json`), plus photos, logos, files and everything in `assets/web/`.
 - `assets/web/` — favicon, home-screen icon and `share.jpg`, the picture shown when the link is shared. `src/404.html` — the page for wrong addresses.
 - `build_ai.py` — writes the About page, the "Ask AI about me" block, `robots.txt`, `llms.txt` and `sitemap.xml`. `SITE_URL` is at the top.
@@ -47,7 +47,7 @@ Live site: https://oscar-charmetant-interactive.vercel.app (Vercel deploys `main
    - `tests/cliff_live.py` (add `phone` for the phone version): boarding, cliff, run, jump, flight and the black screen
    - `tests/board_live.py`, `tests/ui.py`, `tests/modes2.py`: the ride, the interface, the Work page
    - `tests/check_csp.py`: loads the site under strict security rules (no WebAssembly). The landmarks must still load.
-   - `tests/check_overlap.py`, `tests/check_tkb.py`, `tests/check_blk2.py`, `tests/check_dead.py`: nothing overlaps (buttons, text, the trip ticket, the black screen) at many screen sizes
+   - `tests/check_overlap.py`, `tests/check_blk2.py`, `tests/check_dead.py`: nothing overlaps (buttons, text, the black screen) at many screen sizes
 3. Run the privacy search above.
 4. `npm run build` (copies the build into `site/`), commit, push `main`. Vercel deploys automatically. After a push, check https://oscar-charmetant-interactive.vercel.app/llms.txt loads and the change is live (hard refresh).
 
@@ -60,5 +60,5 @@ Live site: https://oscar-charmetant-interactive.vercel.app (Vercel deploys `main
 - Oscar asked for no coloured rings around the models at the stops.
 - **Edge smoothing** is set on the composer's buffers (`SAMPLES`), not on the canvas.
 - After moving things in the 3D scene, check they don't hide behind the intro card or other text, and that nothing overlaps (roads through rails, boats through the train, captions over rings).
-- The trip ticket at the end dodges hints and buttons (`avoidTicket` in app.js). Keep that working when adding new UI.
+- Oscar asked for no trip ticket or stamps, and no light streaks on the water by the cities.
 - Some minified colour numbers can look like phone digits to a naive search. If the privacy search matches, look at what matched before changing anything.

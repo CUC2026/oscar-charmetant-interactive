@@ -1,4 +1,4 @@
-"""Ride to the end on the clock: stamps, the clifftop prompt, walking by wheel or swipe, the glider, the flight, the fade, and back."""
+"""Ride to the end on the clock: the clifftop prompt, walking by wheel or swipe, the glider, the flight, the fade, and back."""
 import sys, time
 from playwright.sync_api import sync_playwright
 import os as _o, sys as _s; _R = _o.path.dirname(_o.path.dirname(_o.path.abspath(__file__))); _s.path.insert(0, _R); _o.chdir(_R); _o.makedirs('shots', exist_ok=True)
@@ -14,7 +14,6 @@ with sync_playwright() as p:
     st = lambda: pg.evaluate("""() => ({cl: window.__clState(), bar: document.querySelector('.state').textContent + ' | ' + document.querySelector('.name').textContent,
       nudge: document.getElementById('nudge').classList.contains('in') ? document.getElementById('nudge').innerText.replace(/\\s+/g, ' ') : '-',
       act: !document.getElementById('act').hidden ? [...document.querySelectorAll('#act button:not([hidden])')].map(b => b.innerText).join(' / ') : '-',
-      stamps: document.querySelectorAll('.tk-s li.on').length + '/' + document.querySelectorAll('.tk-s li').length, tk: document.documentElement.classList.contains('tk-on'),
       locked: document.documentElement.classList.contains('locked'), fade: document.getElementById('fade').style.opacity, y: Math.round(scrollY)})""")
     ys = [y for k, y in pg.evaluate("window.__ys()")]
     for y in ys[1:-1]:

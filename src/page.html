@@ -123,7 +123,7 @@ html:not(.ready):not(.flat) .line::after{content:"";position:absolute;inset:0;ba
     <a class="who long" href="#top">Oscar Charmetant</a>
     <a href="#work">Work</a>
     <a class="long" href="about.html">About</a>
-    <a class="long" href="mailto:oscarcharmetant@gmail.com">Email</a>
+    <a class="long" href="#contact">Contact</a>
     <a class="long" href="https://www.instagram.com/oct_visuals/" target="_blank" rel="noopener">@oct_visuals</a>
     <a class="short" href="#contact">Contact</a>
   </nav>
@@ -178,32 +178,14 @@ main{position:relative;z-index:2;padding-top:var(--bar)}
 .overview span{font-size:13px;color:#aeb8cc}
 @media (max-width:899px){.overview{top:calc(var(--bar) + 14px);left:8px;right:16px;width:auto;max-height:calc(var(--ovh, 50svh))}.overview h2{font-size:22px;margin-bottom:10px}.overview ol{gap:6px}.overview b{font-size:15px}.overview span{display:none}.overview li::before{top:5px}}
 .flat .overview,.in-work .overview{display:none!important}
-.ticket{position:fixed;z-index:4;right:var(--gut);bottom:22px;display:grid;gap:8px;padding:10px 16px 12px;background:#f4ecdc;color:#1d2230;border-radius:5px;box-shadow:0 12px 30px rgba(0,0,0,.45);pointer-events:none;opacity:0;transform:translateY(12px);transition:opacity .5s ease,transform .5s ease;-webkit-mask:radial-gradient(circle at 0 50%,transparent 6px,#000 6.5px) left/51% 100% no-repeat,radial-gradient(circle at 100% 50%,transparent 6px,#000 6.5px) right/51% 100% no-repeat;mask:radial-gradient(circle at 0 50%,transparent 6px,#000 6.5px) left/51% 100% no-repeat,radial-gradient(circle at 100% 50%,transparent 6px,#000 6.5px) right/51% 100% no-repeat}
-.tk-on .ticket{opacity:1;transform:none}
-.ticket{translate:0 var(--tk-dy,0px);transition-property:opacity,transform,translate;transition-duration:.5s,.5s,.22s}.tk-on.tk-dodge .ticket{opacity:0!important;transition-delay:0s!important} /* steps out of the way of hints and buttons */
-.tk-on.at-cliff .ticket{opacity:0;transform:translateY(12px);transition-delay:2.8s,2.8s,0s} /* fades after a moment; dodging hints is immediate */
-.tk-h{margin:0;display:flex;justify-content:space-between;gap:16px;font-size:12px;line-height:1.2}
-.tk-a{font-weight:600}
-.tk-b{color:#5d6170}
-.ticket.full .tk-b{color:#1d2230;font-weight:600}
-.tk-s{list-style:none;margin:0;padding:0;display:flex;gap:7px}
-.tk-s li{width:19px;height:19px;border-radius:50%;border:1.5px dashed rgba(29,34,48,.32);display:grid;place-items:center}
-.tk-s li i{width:17px;height:17px;border-radius:50%;background:var(--c);box-shadow:inset 0 0 0 2px rgba(255,255,255,.4),0 0 0 1px rgba(0,0,0,.08);opacity:0;transform:scale(.6) rotate(-12deg)}
-.tk-s li.on{border-color:transparent}
-.tk-s li.on i{opacity:.9;transform:rotate(-8deg)}
-.tk-s li.fresh i{animation:stamp .45s cubic-bezier(.2,.9,.3,1.2)}
-@keyframes stamp{0%{opacity:0;transform:scale(2.8) rotate(-34deg)}60%{opacity:1;transform:scale(.86) rotate(-5deg)}100%{opacity:.9;transform:rotate(-8deg)}}
-.ticket.bump{animation:tk .45s ease}
-@keyframes tk{30%{transform:translateY(2px) rotate(-1.2deg)}}
-@media (max-width:899px){.ticket{top:calc(var(--bar) + 10px);bottom:auto;right:10px;padding:7px 11px 8px;gap:5px}.tk-a{display:none}.tk-h{font-size:11px}.tk-s{gap:4px}.tk-s li{width:15px;height:15px}.tk-s li i{width:13px;height:13px}}
 .act{position:fixed;z-index:4;left:50%;bottom:calc(7svh + env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;justify-content:center;gap:10px;width:max-content;max-width:calc(100vw - 24px);opacity:0;transform:translate(-50%,12px);transition:opacity .5s ease,transform .5s ease;pointer-events:none}
 .act.in{opacity:1;transform:translate(-50%,0)}
 .act button{pointer-events:auto;display:inline-flex;align-items:center;gap:10px;min-height:54px;padding:0 26px 0 22px;font:inherit;font-size:18px;font-weight:500;letter-spacing:-.01em;color:#000;background:#fff;border:0;border-radius:999px;cursor:pointer;box-shadow:0 12px 36px rgba(0,0,0,.45);white-space:nowrap}
 .act [hidden]{display:none!important}
 .act .a2{color:#fff;background:rgba(0,0,0,.55);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.8)}
 .act svg{width:20px;height:20px;flex:none}
-.flat .ticket,.flat .act,.flat #goals,.in-work .ticket,.in-work .act,.in-work #goals{display:none!important}
-@media (prefers-reduced-motion:reduce){.act,.ticket{transition:none;transform:translate(-50%,0)}.ticket{transform:none}}
+.flat .act,.flat #goals,.in-work .act,.in-work #goals{display:none!important}
+@media (prefers-reduced-motion:reduce){.act{transition:none;transform:translate(-50%,0)}}
 </style>
 <canvas id="scene" aria-hidden="true"></canvas>
 <div id="tags" aria-hidden="true"></div>
@@ -213,7 +195,6 @@ main{position:relative;z-index:2;padding-top:var(--bar)}
 <div class="runbar" id="runbar" aria-hidden="true"><i></i></div>
 <div class="toast" id="toast" role="status"></div>
 <div class="flycap" id="flycap" aria-live="polite"><b></b><span class="g-w"></span><span class="g-t"></span></div>
-<div class="ticket" id="ticket" aria-hidden="true"></div>
 <div class="act" id="act" hidden><button type="button" class="a1"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4.5L2.5 13.5h15z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M10 13.5v2.8M7.6 16.3h4.8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg><span>Put on the glider</span></button><button type="button" class="a2" hidden><span>Back to the cliff</span></button><button type="button" class="a2 a3" hidden><span>Back to the start</span></button></div>
 
 <main>
@@ -271,7 +252,8 @@ html.locked,html.locked body{overflow:hidden;overscroll-behavior:none}
 @keyframes n-ring2{0%{transform:scale(.5);opacity:1}100%{transform:scale(1.15);opacity:0}}
 @keyframes n-fill{0%,100%{transform:scale(.55)}50%{transform:scale(1)}}
 #contact .upd{transition:opacity .3s;width:fit-content;max-width:100%}
-@media (min-width:900px){#contact .upd{max-width:calc(100vw - 2 * var(--gut) - 300px)}} /* the credits wrap before the trip ticket in the corner */.cl-busy #contact .upd{opacity:0;pointer-events:none} /* the small print steps aside while the cliff controls are up */
+@media (min-width:900px){#contact .upd{max-width:calc(100vw - 2 * var(--gut) - 300px)}}
+.cl-busy #contact .upd{opacity:0;pointer-events:none} /* the small print steps aside while the cliff controls are up */
 #boostfx{position:fixed;inset:-6%;z-index:3;pointer-events:none;opacity:0;
   background:repeating-conic-gradient(from 0deg at 50% 52%,rgba(255,255,255,0) 0deg 2.6deg,rgba(255,244,230,.55) 2.6deg 2.9deg,rgba(255,255,255,0) 2.9deg 7deg);
   -webkit-mask-image:radial-gradient(ellipse 62% 58% at 50% 52%,transparent 52%,#000 100%);mask-image:radial-gradient(ellipse 62% 58% at 50% 52%,transparent 52%,#000 100%)}
@@ -562,20 +544,7 @@ html.locked,html.locked body{overflow:hidden;overscroll-behavior:none}
 <style>
 .work{position:relative;z-index:2;min-height:100svh;padding:0 var(--gut) 10vh;background:var(--night)}
 .in-work main,.in-work #scene,.in-work #tags,.in-work .bar,.in-work .depart{display:none!important}
-.w-bar{position:sticky;top:0;z-index:4;display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 calc(-1 * var(--gut));padding:12px var(--gut) 12px;background:rgba(0,0,0,.985)}
-.w-bar::before{content:"";position:absolute;left:0;right:0;top:7px;height:2px;background:#fff}
-.w-bar a{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 10px;text-decoration:none;white-space:nowrap}
-.w-bar a:hover{text-decoration:underline;text-underline-offset:4px}
-.w-bar a svg{width:18px;height:18px}
-.w-bar .w-back{padding-left:0}
-.w-bar nav{display:flex}
-.w-bar nav a:last-child{padding-right:0}
-.w-head{max-width:1100px;margin:0 auto;padding:7vh 0 3vh}
-.w-head h1{margin:0;font-size:clamp(40px,6vw,64px);line-height:1;font-weight:500;letter-spacing:-.03em;outline:none}
-.w-lede{margin:14px 0 0;max-width:46ch;font-size:clamp(18px,1.6vw,21px);line-height:1.35;color:#d9e0ec}
-.w-group{max-width:1100px;margin:5vh auto 0}
-.w-group h2{position:relative;margin:0;padding:20px 0 12px;font-size:22px;font-weight:500;background:#000;padding-left:18px;border-radius:4px 4px 0 0}
-.w-group h2::before{content:"";position:absolute;left:0;right:0;top:7px;height:2px;background:#fff}
+/*__PAGES_CSS__*/
 .w-rows{list-style:none;margin:0;padding:0;background:#000;border-radius:0 0 4px 4px}
 .w-row{display:grid;grid-template-columns:72px minmax(0,1fr) 150px 140px;align-items:center;gap:16px;width:100%;min-height:64px;padding:12px 18px;font:inherit;color:#fff;text-align:left;text-decoration:none;background:transparent;border:0;border-top:1px solid rgba(255,255,255,.14);cursor:pointer}
 .w-row.quiet{cursor:default}
@@ -590,11 +559,8 @@ button.w-row:hover,a.w-row:hover{background:#111a2e}
 .w-status.go{background:#fff;color:#000;border-color:#fff}
 .w-status.progress{color:#d9e0ec;border-style:dashed}
 .w-status.marked{color:#d9e0ec;border-style:dotted}
-.w-foot{max-width:1100px;margin:8vh auto 0;display:grid;gap:6px;color:#d9e0ec}
-.w-foot p{margin:0}
 .work .askai{max-width:1100px;margin-left:auto;margin-right:auto}
-.w-foot a{text-underline-offset:4px}
-@media (max-width:760px){.w-row{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"b s" "m m" "w w";gap:6px 12px;padding:14px 16px}.w-b{grid-area:b}.w-main{grid-area:m}.w-when{grid-area:w;font-size:14px;color:var(--mute)}.w-status{grid-area:s}.w-row.nob{grid-template-areas:"m s" "w w"}.w-row.nob .w-b{display:none}.w-group h2{padding-left:16px}}
+@media (max-width:760px){.w-row{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"b s" "m m" "w w";gap:6px 12px;padding:14px 16px}.w-b{grid-area:b}.w-main{grid-area:m}.w-when{grid-area:w;font-size:14px;color:var(--mute)}.w-status{grid-area:s}.w-row.nob{grid-template-areas:"m s" "w w"}.w-row.nob .w-b{display:none}}
 </style>
 <style>
 /* a phone on its side: little height, so signs get wider and shorter and everything fits under the bar */
@@ -623,10 +589,10 @@ button.w-row:hover,a.w-row:hover{background:#111a2e}
 }
 </style>
 <section class="work" id="work" hidden aria-labelledby="work-title">
-  <header class="w-bar"><a class="w-back" href="#ride"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 4.5L7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Back to the ride</a><nav aria-label="Contact"><a href="#work-contact">Email</a><a href="https://www.instagram.com/oct_visuals/" target="_blank" rel="noopener">@oct_visuals</a></nav></header>
+  <header class="w-bar"><a class="w-back" href="#ride"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 4.5L7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="wide">Back to the ride</span><span class="slim">The ride</span></a><nav aria-label="Site"><a href="#work" aria-current="page">Work</a><a href="about.html">About</a><a href="#work-contact">Contact</a><a class="wide" href="https://www.instagram.com/oct_visuals/" target="_blank" rel="noopener">@oct_visuals</a></nav></header>
   <div class="w-head"><h1 id="work-title" tabindex="-1">Work</h1><p class="w-lede">The files behind the stops: coursework, case studies, photos and things I build.</p></div>
   <div id="w-boards"></div>
-  <footer class="w-foot" id="work-contact"><p>Oscar Charmetant, Brisbane</p><p><a href="mailto:oscarcharmetant@gmail.com">oscarcharmetant@gmail.com</a></p><p><a href="https://www.instagram.com/oct_visuals/" target="_blank" rel="noopener">@oct_visuals</a> on Instagram</p></footer><!--__ASKAI_WORK__-->
+  <section class="w-group" id="work-contact" aria-labelledby="work-contact-h"><h2 id="work-contact-h">Contact</h2><div class="w-body"><p>Photos or video to shoot, a business project, or a role to fill? Tell me about it.</p><p class="w-mail"><a href="mailto:oscarcharmetant@gmail.com">oscarcharmetant@gmail.com</a></p><p><a href="https://www.instagram.com/oct_visuals/" target="_blank" rel="noopener">@oct_visuals</a> on Instagram</p></div></section><!--__ASKAI_WORK__-->
 </section>
 
 <!--__APP__-->

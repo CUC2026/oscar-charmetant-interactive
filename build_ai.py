@@ -49,10 +49,12 @@ def run(root, dist, fonts):
               "sameAs": ["https://www.instagram.com/oct_visuals/"]}
     person_ld = json.dumps(person, ensure_ascii=False)
 
+    pages_css = (root / "src/pages.css").read_text()
+
     def fill(text):
         return (text.replace("<!--__ASKAI_OVERVIEW__-->", askai("h3")).replace("<!--__ASKAI_WORK__-->", askai("h2"))
                     .replace("<!--__ASKAI__-->", askai("h2")).replace("/*__ASKAI_CSS__*/", ASKAI_CSS).replace("<!--__ASKAI_JS__-->", ASKAI_JS)
-                    .replace("/*__FONTS__*/", fonts).replace("__PERSON_JSONLD__", person_ld).replace("__SITE_URL__", SITE_URL))
+                    .replace("/*__FONTS__*/", fonts).replace("/*__PAGES_CSS__*/", pages_css).replace("__PERSON_JSONLD__", person_ld).replace("__SITE_URL__", SITE_URL))
 
     idx = dist / "index.html"
     idx.write_text(fill(idx.read_text()))

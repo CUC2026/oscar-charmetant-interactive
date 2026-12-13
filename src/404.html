@@ -2,24 +2,21 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Page not found | Oscar Charmetant</title>
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#000000">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <style>
 /*__FONTS__*/
+:root{color-scheme:dark;--gut:max(5vw,16px,env(safe-area-inset-left),env(safe-area-inset-right))}
 *{box-sizing:border-box}
-body{margin:0;min-height:100vh;min-height:100svh;display:grid;place-items:center;padding:24px;background:#0a1222;color:#eef2f8;font:400 17px/1.5 "Helvetica Neue","Heros",Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
-main{width:min(100%,440px);background:#000;border-radius:4px;overflow:hidden;box-shadow:0 0 0 1px rgba(255,255,255,.16)}
-h1{position:relative;margin:0;padding:26px 22px 15px;border-bottom:6px solid #fff;font-size:30px;line-height:1.1;font-weight:500;letter-spacing:-.02em}
-h1::before{content:"";position:absolute;left:0;right:0;top:7px;height:2px;background:#fff}
-div{padding:18px 22px 22px}
-p{margin:0 0 16px}
-a{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border:1.5px solid rgba(255,255,255,.75);border-radius:999px;color:#fff;font-size:15px;text-decoration:none}
-a:hover{background:#fff;color:#000}
-a:focus-visible{outline:3px solid #fff;outline-offset:3px}
+body{margin:0;min-height:100svh;padding:0 var(--gut) 10vh;background:#0a1222;color:#eef2f8;font:400 17px/1.5 "Helvetica Neue","Heros",Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+a:focus-visible{outline:2px solid #fff;outline-offset:3px;border-radius:3px}
+/*__PAGES_CSS__*/
+.btn{display:inline-flex;align-items:center;min-height:44px;margin-top:14px;padding:0 16px;border:1.5px solid rgba(255,255,255,.75);border-radius:999px;color:#fff;font-size:15px;text-decoration:none}.btn:hover{background:#fff;color:#000}
 </style>
 </head>
-<body><main><h1>No station here</h1><div><p>This page doesn’t exist.</p><a href="/">Back to the first stop</a></div></main></body>
+<body><header class="w-bar"><a class="w-back" href="/"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 4.5L7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="wide">Back to the ride</span><span class="slim">The ride</span></a><nav aria-label="Site"><a href="/#work">Work</a><a href="/about.html">About</a><a href="/about.html#contact">Contact</a><a class="wide" href="https://www.instagram.com/oct_visuals/" target="_blank" rel="noopener">@oct_visuals</a></nav></header>
+<main class="w-head"><h1>No station here</h1><p class="w-lede">This page doesn’t exist.</p><p><a class="btn" href="/">Back to the first stop</a></p></main></body>
 </html>

@@ -175,12 +175,6 @@ export function chime() { // the doors are closing
 export function blip(kind) {
   if (!ctx || !on) return;
   const t = ctx.currentTime + 0.01;
-  if (kind === 'stamp') { // an ink stamp on card: a dull thud and a little paper
-    if (window.__sndLog) window.__sndLog.push('stamp');
-    const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.setValueAtTime(120, t); o.frequency.exponentialRampToValueAtTime(55, t + 0.08); env(g, t, 0.002, 0.3, 0.12); o.connect(g); g.connect(sfx); o.start(t); o.stop(t + 0.16);
-    const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), gn = ctx.createGain(); s.buffer = noise; f.type = 'bandpass'; f.frequency.value = 1400; f.Q.value = 0.7; env(gn, t, 0.001, 0.12, 0.07); s.connect(f); f.connect(gn); gn.connect(sfx); s.start(t, Math.random()); s.stop(t + 0.1);
-    return;
-  }
   if (kind === 'shutter') { [0, 0.07].forEach(d => { const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = noise; f.type = 'highpass'; f.frequency.value = 2500; env(g, t + d, 0.001, 0.2, 0.05); s.connect(f); f.connect(g); g.connect(sfx); s.start(t + d, Math.random()); s.stop(t + d + 0.08); }); return; }
   if (kind === 'kick') { const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.setValueAtTime(160, t); o.frequency.exponentialRampToValueAtTime(60, t + 0.1); env(g, t, 0.002, 0.25, 0.15); o.connect(g); g.connect(sfx); o.start(t); o.stop(t + 0.2); return; }
   if (kind === 'pop') { for (let k = 0; k < 3; k++) { const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = noise; f.type = 'lowpass'; f.frequency.value = 900; const d = k * 0.12 + Math.random() * 0.05; env(g, t + d, 0.002, 0.18, 0.5); s.connect(f); f.connect(g); g.connect(sfx); s.start(t + d, Math.random()); s.stop(t + d + 0.6); } return; }

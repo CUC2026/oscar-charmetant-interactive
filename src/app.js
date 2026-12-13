@@ -659,7 +659,7 @@ void main(){
   const depart = document.querySelector('.depart');
   const endSign = document.querySelector('.end .sign');
   const updateBar = makeBar(barST, (i, state, name, color) => {
-    stampAt(i, state);
+    arriveAt(i, state);
     if (i < 0) return;
     train.setColor(i === 0 ? ST[1].color : color);
     train.sign.userData.draw((state === 'Next stop' || state === 'Coming up' ? 'Next stop  ' : '') + name, color);
@@ -791,6 +791,14 @@ void main(){
   const jumpTarget = () => { const id = decodeURIComponent(location.hash.slice(1)); return id && id !== 'top' && !id.startsWith('work') && document.getElementById(id); };
   addEventListener('hashchange', () => { if (board.phase !== 'done' && jumpTarget()) skipBoarding(); });
   if (still || scrollY > 2 || jumpTarget()) { board.phase = 'done'; board.ub = 1; board.doors = 0; }
+  // Contact goes all the way to the last stop, where the email address is; the browser's own jump stops between stations.
+  const toContact = () => { if (board.phase !== 'done') skipBoarding(); requestAnimationFrame(() => { const a = anchors[anchors.length - 1]; if (a) scrollTo({ top: a.y, behavior: 'instant' }); }); };
+  document.addEventListener('click', (e) => {
+    const l = e.target.closest && e.target.closest('a[href="#contact"]');
+    if (!l || paused || e.ctrlKey || e.metaKey || e.shiftKey || e.button) return;
+    e.preventDefault(); if (location.hash !== '#contact') history.pushState(null, '', '#contact'); toContact();
+  });
+  if (location.hash === '#contact') { toContact(); addEventListener('load', () => setTimeout(toContact, 60)); }
 
   function bounds(pts) {
     cam.updateProjectionMatrix(); cam.updateMatrixWorld();
@@ -1258,25 +1266,6 @@ void main(){
     cliffP.offY = wide ? 0 : -(Math.max(barH + 120, cardR.top) * 0.5 + barH * 0.5 - H / 2);
     return cliffP;
   }
-  // the trip ticket never sits on a hint or a button: on laptops it slides up above them, on phones it steps aside
-  const ticketEl = document.getElementById('ticket'); let tkFrame = 0, tkDy = 0;
-  function avoidTicket() {
-    if (!ticketEl || (++tkFrame % 2)) return;
-    // a hint counts as soon as it's switched on, even while it's still fading in, so the ticket moves first
-    const vis = (e) => { if (!e || e.hidden) return null; const cs = getComputedStyle(e); if (cs.display === 'none' || cs.visibility === 'hidden' || (+cs.opacity < 0.05 && e.id !== 'nudge')) return null; const r = e.getBoundingClientRect(); return r.width > 2 ? r : null; };
-    const obs = ['nudge', 'runbar', 'toast', 'act', 'go'].map(id => vis(document.getElementById(id))).filter(Boolean);
-    if (!wide) for (const an of [anchors[seg], anchors[seg + 1]]) { const sg = an && an.el && an.el.querySelector('.sign'); if (sg) obs.push(sg.getBoundingClientRect()); } // on short phones a tall sign reaches the ticket
-    // its resting place (not where it is mid-slide): fixed to the bottom on laptops, the top on phones
-    const tr = ticketEl.getBoundingClientRect(), cs = getComputedStyle(ticketEl), hgt = ticketEl.offsetHeight;
-    const bTop = cs.bottom !== 'auto' && wide ? H - parseFloat(cs.bottom) - hgt : parseFloat(cs.top);
-    const base = { left: tr.left, right: tr.right, top: bTop, bottom: bTop + hgt };
-    const hit = obs.filter(r => Math.min(r.right, base.right) - Math.max(r.left, base.left) > -8 && Math.min(r.bottom, base.bottom) - Math.max(r.top, base.top) > -8);
-    let dy = 0, dodge = false;
-    if (hit.length) { if (wide) dy = -(base.bottom - Math.min(...hit.map(r => r.top)) + 12); else dodge = true; }
-    if (dy !== tkDy) { tkDy = dy; ticketEl.style.setProperty('--tk-dy', dy + 'px'); }
-    root.classList.toggle('tk-dodge', dodge);
-  }
-  window.__avoid = () => { tkFrame = 5; avoidTicket(); return [tkDy, root.classList.contains('tk-dodge')]; };
   function cliffTick(t, dt) {
     if (CL.mode === 'walk') {
       CL.c += (CL.cT - CL.c) * (1 - Math.exp(-dt * (reduce ? 30 : 3.6)));
@@ -1428,14 +1417,8 @@ void main(){
     }
   }
 
-  // ---------- ticket: a stamp at each stop, and one at the lookout ----------
-  const ticket = document.getElementById('ticket');
-  ticket.innerHTML = '<p class="tk-h"><span class="tk-a"></span><span class="tk-b"></span></p><ol class="tk-s"></ol>';
-  ticket.querySelector('.tk-a').textContent = 'Oscar’s line';
-  ticket.querySelector('.tk-b').textContent = 'Single to the lookout';
-  const tkList = ticket.querySelector('.tk-s');
-  const tkSlots = barST.slice(1).map((s) => { const li = document.createElement('li'); li.style.setProperty('--c', s.color); li.appendChild(document.createElement('i')); tkList.appendChild(li); return li; });
-  const stamped = new Set();
+  // ---------- arrivals ----------
+  const visited = new Set();
   // Arriving somewhere for the first time: sparks in the station's colour. At the lookout, fireworks.
   function arrive(k) {
     if (reduce || still) return;
@@ -1457,17 +1440,11 @@ void main(){
       sfx('pop');
     }
   }
-  function stampAt(i, state) {
+  function arriveAt(i, state) {
     if (board.phase !== 'done') return;
     const k = i < 0 ? LOOK_I : i;
-    if (k < 1 || stamped.has(k) || !/^(This stop|You are here|Your stop)$/.test(state)) return;
-    stamped.add(k);
-    arrive(k);
-    const li = tkSlots[k - 1]; if (!li) return;
-    li.classList.add('on', 'fresh'); setTimeout(() => li.classList.remove('fresh'), 900);
-    ticket.classList.add('bump'); setTimeout(() => ticket.classList.remove('bump'), 500);
-    sfx('stamp');
-    if (stamped.size === tkSlots.length) { ticket.classList.add('full'); ticket.querySelector('.tk-b').textContent = 'Stamped at every stop'; }
+    if (k < 1 || visited.has(k) || !/^(This stop|You are here|Your stop)$/.test(state)) return;
+    visited.add(k); arrive(k);
   }
 
   // ---------- input on the clifftop ----------
@@ -1793,13 +1770,11 @@ void main(){
   let cur = null, last = performance.now(), started = false, t0 = 0, tick = 0;
   const introLen = reduce ? 0 : 2600;
   function frame(now) {
-    avoidTicket();
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
     if (paused) { trainSound(0, 0, 0, false); requestAnimationFrame(frame); return; } // on the Work page: music only, no train
     if (!t0) t0 = now;
     boardTick(now);
     cliffTick(now / 1000, dt);
-    root.classList.toggle('tk-on', board.phase === 'done' && seg >= 1 && !flying());
     guide(now);
     const intro = introLen ? clamp((now - t0) / introLen, 0, 1) : 1;
     const tg = target();
