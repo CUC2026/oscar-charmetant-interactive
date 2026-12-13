@@ -34,6 +34,41 @@ export function buildStop(kind, K) {
   const runQueue = (t) => { for (let i = queue.length - 1; i >= 0; i--) if (t >= queue[i].t) { queue[i].fn(); queue.splice(i, 1); } };
 
   switch (kind) {
+    case 'studies': { // a stack of books with a graduation cap on top, and a gold medal beside it
+      const std = (color, e = 0.25) => new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: e, roughness: 0.6 });
+      const paper = std(0xf3ead6, 0.35), gold = new THREE.MeshStandardMaterial({ color: 0xffc94a, emissive: 0xffa820, emissiveIntensity: 0.45, metalness: 0.5, roughness: 0.35 });
+      [[1.3, 0.86, 0x1f4fb8, 0], [1.18, 0.8, 0xff6319, 0.12], [1.24, 0.82, 0x00933c, -0.07], [1.08, 0.74, 0x8a5cf0, 0.1]].forEach(([w, d, col, turn], i) => {
+        const b = new THREE.Group(), cover = std(col); b.position.set(0, 0.02 + i * 0.2, 1.15); b.rotation.y = turn; g.add(b);
+        const add = (ww, h, dd, m, x, y, z) => { const o = new THREE.Mesh(new THREE.BoxGeometry(ww, h, dd), m); o.position.set(x, y, z); o.castShadow = true; b.add(o); };
+        add(w, 0.025, d, cover, 0, 0.0125, 0); add(w, 0.025, d, cover, 0, 0.1775, 0); add(w, 0.19, 0.03, cover, 0, 0.095, -d / 2 + 0.015); // two covers and the spine, facing the train
+        add(w - 0.06, 0.14, d - 0.06, paper, 0, 0.095, 0.01);
+        for (const sx of [-1, 1]) add(0.03, 0.192, 0.034, gold, sx * w * 0.36, 0.095, -d / 2 + 0.014);
+      });
+      const cap = new THREE.Group(), black = std(0x2b3350, 0.35); g.add(cap);
+      const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.28, 0.2, 28), black); crown.position.y = 0.1;
+      const top = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.04, 0.86), black); top.position.y = 0.22; top.rotation.y = Math.PI / 4;
+      const button = new THREE.Mesh(new THREE.SphereGeometry(0.04, 12, 8), gold); button.position.y = 0.25;
+      const cord = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.014, 0.02), gold); cord.position.set(0.21, 0.25, -0.12); cord.rotation.y = 0.52;
+      const tassel = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.045, 0.26, 8), gold); tassel.position.set(0.4, 0.12, -0.23);
+      cap.add(crown, top, button, cord, tassel); [crown, top].forEach(m => { m.castShadow = true; });
+      const medal = new THREE.Group(); medal.position.set(-1.15, 0, 0.95); g.add(medal);
+      const part = (geo, m, y, z = 0, rx = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(0, y, z); o.rotation.x = rx; medal.add(o); return o; };
+      part(new THREE.CylinderGeometry(0.2, 0.24, 0.1, 24), MAT.dark, 0.05); part(new THREE.CylinderGeometry(0.025, 0.025, 0.3, 10), gold, 0.25);
+      const disc = new THREE.Group(); disc.position.y = 0.64; medal.add(disc);
+      const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.27, 0.27, 0.06, 36).rotateX(Math.PI / 2), gold); disc.add(rim);
+      const star = new THREE.Shape(); for (let k = 0; k < 10; k++) { const a = k * Math.PI / 5 + Math.PI / 2, r = k % 2 ? 0.075 : 0.18; star[k ? 'lineTo' : 'moveTo'](Math.cos(a) * r, Math.sin(a) * r); }
+      const starM = new THREE.Mesh(new THREE.ExtrudeGeometry(star, { depth: 0.09, bevelEnabled: false }).translate(0, 0, -0.045), std(0xfff1c2, 0.7)); disc.add(starM);
+      const spot = K.pool(0xffd98a, 1.5, 0.28); spot.position.set(0, 0.02, 1.1); g.add(spot);
+      hit(1.6, 1.5, 1.1, 0, 0, 1.15); hit(0.6, 1, 0.5, -1.15, 0, 0.95);
+      let toss = -9;
+      click = (t) => { if (t - toss > 1.5) { toss = t; fx.emit({ at: world(cap), count: 50, colors: ['#ffc94a', '#ffffff', '#8fb4ff'], speed: 1.6, life: 1.1, size: 0.08, gravity: -1.6 }); K.sound('beep'); } };
+      update = (t) => {
+        const k = (t - toss) / 1.5, up = k >= 0 && k < 1;
+        cap.position.set(0.02, 0.84 + (up ? Math.sin(k * Math.PI) * 1.1 : 0), 1.15); cap.rotation.set(up ? Math.sin(k * Math.PI * 2) * 0.4 : 0.05, up ? k * Math.PI * 4 : 0.12 * Math.sin(t * 0.7), 0);
+        disc.rotation.y = 0.55 * Math.sin(t * 0.9);
+      };
+      break;
+    }
     case 'captain': {
       const p = new THREE.Mesh(new THREE.PlaneGeometry(2.0, 1.25), new THREE.MeshStandardMaterial({ map: T.pitch, emissive: 0xffffff, emissiveMap: T.pitch, emissiveIntensity: 0.35, roughness: 0.9 }));
       p.rotation.x = -Math.PI / 2; p.position.set(0, 0.015, 1.1); p.receiveShadow = true; g.add(p);

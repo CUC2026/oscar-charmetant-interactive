@@ -46,6 +46,8 @@ def run(root, dist, fonts):
               "affiliation": [{"@type": "EducationalOrganization", "name": "Queensland Academy for Science, Mathematics and Technology (QASMT)"},
                               {"@type": "SportsTeam", "name": "Brisbane City FC"}],
               "knowsAbout": ["Football", "Sports business", "Media rights", "Photography", "Video", "Mergers and acquisitions", "Economics"],
+              "award": ["Magna Cum Laude, gold award for academic excellence, QASMT (2024)", "Principal’s Commendation for Academic Achievement, QASMT (2022–2026)"],
+              "hasCredential": [{"@type": "EducationalOccupationalCredential", "name": n} for n in ("Certificate III in Laboratory Skills (2025)", "Certificate II in Sampling and Measurement (2025)", "HLTAID011 Provide First Aid (2025)")],
               "sameAs": ["https://www.instagram.com/oct_visuals/"]}
     person_ld = json.dumps(person, ensure_ascii=False)
 
@@ -80,6 +82,13 @@ def run(root, dist, fonts):
 - Hopes to start a degree in international business in Europe or the US from September 2028.
 - Can live and work in the European Union, Australia and the US (French, Australian and US citizen).
 - Speaks English and French.
+
+## Awards and qualifications
+- Magna Cum Laude, gold award for academic excellence, QASMT, 2024.
+- Principal’s Commendation for Academic Achievement, QASMT, 2022–2026.
+- Certificate III in Laboratory Skills and Certificate II in Sampling and Measurement, 2025.
+- First aid, CPR and basic emergency life support (HLTAID011, HLTAID009, HLTAID010), 2025.
+- House Ambassador at QASMT since 2023.
 
 ## Experience
 - Brisbane City FC media team (from November 2026, for the 2027 season): photo and video, working with Joel Anich, Football Queensland’s 2026 Content Creator of the Year. First shoot 8 December 2026.

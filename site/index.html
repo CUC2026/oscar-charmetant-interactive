@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Oscar Charmetant</title>
-<link rel="preload" href="assets/app-cc7b98ed90.js" as="script">
+<link rel="preload" href="assets/app-8d7630a6cd.js" as="script">
 <meta name="theme-color" content="#000000">
-<meta name="description" content="Oscar Charmetant: IB Diploma student in Brisbane on Brisbane City FC’s 2027 media team, heading for the business side of football. A 3D train ride through his work.">
+<meta name="description" content="Oscar Charmetant: IB Diploma student in Brisbane with a 6.5 GPA, heading for the business side of football. On Brisbane City FC’s 2027 media team. Resume, studies and work.">
 <link rel="canonical" href="https://oscar-charmetant-interactive.vercel.app/">
 <meta name="google-site-verification" content="Xjj1vQ2TTHOrXMVz7NienAO-fKBxn-H3iy8xERq3WaI">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Oscar Charmetant">
-<meta property="og:description" content="IB Diploma student in Brisbane on Brisbane City FC’s 2027 media team, heading for the business side of football.">
+<meta property="og:description" content="IB Diploma student in Brisbane with a 6.5 GPA, heading for the business side of football. On Brisbane City FC’s 2027 media team.">
 <meta property="og:url" content="https://oscar-charmetant-interactive.vercel.app/">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon-48.png" sizes="48x48" type="image/png">
@@ -23,7 +23,7 @@
 <meta property="og:image:alt" content="A silver train at a station platform at night, under a sign that reads Oscar Charmetant.">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="alternate" type="text/plain" href="https://oscar-charmetant-interactive.vercel.app/llms.txt" title="Summary for AI assistants">
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "Person", "name": "Oscar Charmetant", "url": "https://oscar-charmetant-interactive.vercel.app/", "email": "mailto:oscarcharmetant@gmail.com", "description": "IB Diploma student in Brisbane on Brisbane City FC’s 2027 media team, heading for the business side of football. French, Australian and US citizen, bilingual in English and French.", "address": {"@type": "PostalAddress", "addressLocality": "Brisbane", "addressRegion": "QLD", "addressCountry": "AU"}, "nationality": [{"@type": "Country", "name": "France"}, {"@type": "Country", "name": "Australia"}, {"@type": "Country", "name": "United States"}], "knowsLanguage": ["English", "French"], "affiliation": [{"@type": "EducationalOrganization", "name": "Queensland Academy for Science, Mathematics and Technology (QASMT)"}, {"@type": "SportsTeam", "name": "Brisbane City FC"}], "knowsAbout": ["Football", "Sports business", "Media rights", "Photography", "Video", "Mergers and acquisitions", "Economics"], "sameAs": ["https://www.instagram.com/oct_visuals/"]}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "Person", "name": "Oscar Charmetant", "url": "https://oscar-charmetant-interactive.vercel.app/", "email": "mailto:oscarcharmetant@gmail.com", "description": "IB Diploma student in Brisbane on Brisbane City FC’s 2027 media team, heading for the business side of football. French, Australian and US citizen, bilingual in English and French.", "address": {"@type": "PostalAddress", "addressLocality": "Brisbane", "addressRegion": "QLD", "addressCountry": "AU"}, "nationality": [{"@type": "Country", "name": "France"}, {"@type": "Country", "name": "Australia"}, {"@type": "Country", "name": "United States"}], "knowsLanguage": ["English", "French"], "affiliation": [{"@type": "EducationalOrganization", "name": "Queensland Academy for Science, Mathematics and Technology (QASMT)"}, {"@type": "SportsTeam", "name": "Brisbane City FC"}], "knowsAbout": ["Football", "Sports business", "Media rights", "Photography", "Video", "Mergers and acquisitions", "Economics"], "award": ["Magna Cum Laude, gold award for academic excellence, QASMT (2024)", "Principal’s Commendation for Academic Achievement, QASMT (2022–2026)"], "hasCredential": [{"@type": "EducationalOccupationalCredential", "name": "Certificate III in Laboratory Skills (2025)"}, {"@type": "EducationalOccupationalCredential", "name": "Certificate II in Sampling and Measurement (2025)"}, {"@type": "EducationalOccupationalCredential", "name": "HLTAID011 Provide First Aid (2025)"}], "sameAs": ["https://www.instagram.com/oct_visuals/"]}</script>
 <style>
 /* VOICE  personal and exact, like transit signage: few words, every one about Oscar
    IDEA   a night train through Oscar's years: board on the platform, ride from 2017 to today, then on to the planned stops
@@ -111,7 +111,7 @@ html:not(.ready):not(.flat) .line::after{content:"";position:absolute;inset:0;ba
 @keyframes arriving{from{background-position:-40% 0}to{background-position:140% 0}}
 .pos{position:absolute;top:1px;left:0;width:16px;height:16px;border-radius:50%;border:2.5px solid #fff;background:rgba(0,0,0,.5);transform:translate(-50%,-50%);pointer-events:none;box-shadow:0 0 12px rgba(255,255,255,.55)}
 @media (max-width:599px){.bar{gap:10px;padding:10px var(--gut) 20px}.now{gap:10px}.sdot{width:20px;height:20px}.now{gap:8px}.sdot{width:14px;height:14px}.name{font-size:17px}.state{font-size:12px}.contact .long{display:none}.contact .short{display:inline-flex}.contact a{min-height:38px;padding:0 8px;font-size:16px}.snd{min-width:38px;min-height:38px;padding:0 6px;margin-right:0}
-  .ticks a{width:32px;height:24px;transform:translate(-50%,-9px);place-items:start center;padding-top:5px}} /* the dots' tap areas start below the buttons above them */
+  .ticks a{width:min(32px,9vw);height:24px;transform:translate(-50%,-9px);place-items:start center;padding-top:5px}} /* the dots' tap areas start below the buttons above them */
 </style>
 <header class="bar home">
   <div class="now" aria-hidden="true">
@@ -216,6 +216,12 @@ main{position:relative;z-index:2;padding-top:var(--bar)}
 @media (hover:hover){.chip:hover{background:#fff;color:#000}.chip:hover em{color:#3a4458}}
 .chip:active{background:#fff;color:#000}
 .copy p{margin:0}
+/* the Resume button on the first screen: a rainbow turning around its edge */
+@property --ra{syntax:"<angle>";inherits:false;initial-value:0deg}
+.chip.shine{--fill:#0d1120;border:2.5px solid transparent;font-weight:500;background:linear-gradient(var(--fill),var(--fill)) padding-box,conic-gradient(from var(--ra),#ff4d5e,#ffb02e,#f7ee4f,#3fe07f,#35c3ff,#8b6bff,#ff5fc4,#ff4d5e) border-box;animation:shine 4s linear infinite}
+@keyframes shine{0%{box-shadow:0 0 16px rgba(255,90,100,.6)}25%{box-shadow:0 0 16px rgba(255,200,60,.6)}50%{box-shadow:0 0 16px rgba(63,224,150,.6)}75%{box-shadow:0 0 16px rgba(90,130,255,.65)}100%{--ra:360deg;box-shadow:0 0 16px rgba(255,90,100,.6)}}
+@media (hover:hover){.chip.shine:hover{--fill:#fff;background:linear-gradient(var(--fill),var(--fill)) padding-box,conic-gradient(from var(--ra),#ff4d5e,#ffb02e,#f7ee4f,#3fe07f,#35c3ff,#8b6bff,#ff5fc4,#ff4d5e) border-box}}
+@media (prefers-reduced-motion:reduce){.chip.shine{animation:none;box-shadow:0 0 14px rgba(139,107,255,.6)}}
 .copy p.ev{margin-top:16px}
 
 .hero{--hgap:5vh;min-height:100svh;padding:var(--hgap) var(--gut) 0}
@@ -314,19 +320,19 @@ html.locked,html.locked body{overflow:hidden;overscroll-behavior:none}
   <div class="depart">
     <header class="plate"><h1>Oscar Charmetant</h1></header>
     <div class="copy">
-      <p class="lede">On Brisbane City FC’s media team for 2027, heading for the business side of the game.</p>
+      <p class="lede">IB Diploma student in Brisbane, heading for the business side of football.</p>
       <ul class="facts">
-        <li>I’m an IB Diploma student in Brisbane, finishing in November&nbsp;2027.</li>
-        <li>I shoot photo and video as <a href="https://www.instagram.com/oct_visuals/" target="_blank" rel="noopener">@oct_visuals</a>.</li>
-        <li>I speak English and French.</li>
-        <li>I hold French, Australian and American passports.</li>
+        <li>6.5&nbsp;GPA, with 7s in Business Management and Economics at Higher Level.</li>
+        <li>Magna Cum Laude, gold award for academic excellence, 2024.</li>
+        <li>On Brisbane City FC’s media team for the 2027&nbsp;season.</li>
+        <li>English and French, with French, Australian and American passports.</li>
       </ul>
       <ul class="legend" aria-label="Lines">
         <li><b class="bul s" aria-hidden="true">S</b>Sport</li>
         <li><b class="bul b" aria-hidden="true">B</b>Business</li>
         <li><b class="bul c" aria-hidden="true">C</b>Camera</li>
       </ul>
-      <div class="acts"><button type="button" class="chip" data-sound aria-pressed="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 7.5h3l4-3.5v12l-4-3.5h-3z" fill="currentColor"/><path d="M13.2 7.3a3.6 3.6 0 0 1 0 5.4M15.4 5.2a6.6 6.6 0 0 1 0 9.6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span class="snd-l">Play sound</span></button><button type="button" class="chip" data-open="resume"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 2.5h7l3.5 3.5v11.5H5z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 2.5V6h3.5M7.5 10h5M7.5 13h5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg><span>Resume</span></button><a class="chip" href="#work"><span>All my work</span></a></div>
+      <div class="acts"><button type="button" class="chip shine" data-open="resume"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 2.5h7l3.5 3.5v11.5H5z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 2.5V6h3.5M7.5 10h5M7.5 13h5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg><span>Resume</span></button><a class="chip" href="#work"><span>All my work</span></a><button type="button" class="chip" data-sound aria-pressed="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 7.5h3l4-3.5v12l-4-3.5h-3z" fill="currentColor"/><path d="M13.2 7.3a3.6 3.6 0 0 1 0 5.4M15.4 5.2a6.6 6.6 0 0 1 0 9.6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span class="snd-l">Play sound</span></button></div>
       <p class="cue">Tap the train, or anything at a stop.</p>
     </div>
   </div>
@@ -351,10 +357,26 @@ html.locked,html.locked body{overflow:hidden;overscroll-behavior:none}
 @media (max-width:899px){.stop{align-items:end;padding:0 16px calc(84px + env(safe-area-inset-bottom))}.nudge{bottom:calc(16px + env(safe-area-inset-bottom))}.sign{width:100%;max-width:520px}}
 </style>
 
-<section class="stop" id="captain" data-scene="stop" data-lines="s" style="--stop:#00a651">
+<section class="stop" id="studies" data-scene="stop" data-lines="b" style="--stop:#2f7bff">
   <article class="sign">
-    <header class="plate"><h2>Football captain</h2><span class="buls" role="img" aria-label="Sport line"><b class="bul s">S</b></span></header>
-    <div class="copy"><p class="when">2017–2026</p><p>I’ve played every season since 2017, and captained Toowong FC, then UQFC.</p></div>
+    <header class="plate"><h2>IB Diploma</h2><span class="buls" role="img" aria-label="Business line"><b class="bul b">B</b></span></header>
+    <div class="copy"><p class="when">QASMT, Brisbane. Class of November&nbsp;2027</p><p>My selective state school calls it “<a href="https://qasmt.eq.edu.au/international/program" target="_blank" rel="noopener">one of the world’s most respected and rigorous pre-university qualifications</a>”.</p>
+      <dl class="subj"><dt>Higher Level</dt><dd>Business Management; Economics; Sports, Exercise and Health Science</dd><dt>Standard Level</dt><dd>Maths; English; French</dd><dt class="gr">Grades</dt><dd class="gr">6.5 GPA, with 7s in Business and Economics</dd><dt>Award</dt><dd>Magna Cum Laude, gold award for academic excellence, 2024</dd></dl>
+      <p class="ev"><a class="chip" href="about.html#study"><span>Study and awards</span></a></p></div>
+  </article>
+</section>
+
+<section class="stop" id="mls" data-scene="stop" data-name="MLS case study" data-lines="b" style="--stop:#b933ad">
+  <article class="sign">
+    <header class="plate"><h2>MLS media rights case study</h2><span class="buls" role="img" aria-label="Business line"><b class="bul b">B</b></span></header>
+    <div class="copy"><p class="when">IB Business Management, 2026</p><p>Should MLS take its media rights back to the open market, or extend its Apple TV deal after 2029? My 2,000-word case study.</p></div>
+  </article>
+</section>
+
+<section class="stop" id="added-time" data-scene="stop" data-name="Added time study" data-lines="b" style="--stop:#ff6319">
+  <article class="sign">
+    <header class="plate"><h2>Referees’ added time exploration</h2><span class="buls" role="img" aria-label="Business line"><b class="bul b">B</b></span></header>
+    <div class="copy"><p class="when">IB Maths, 2026</p><p>Does the score or the size of the crowd change how much time referees add? I’m testing it across all 552&nbsp;matches of the <span class="nw">2025–26</span> EFL&nbsp;Championship.</p></div>
   </article>
 </section>
 
@@ -362,6 +384,13 @@ html.locked,html.locked body{overflow:hidden;overscroll-behavior:none}
   <article class="sign">
     <header class="plate"><h2>Banette Rosalie</h2><span class="buls" role="img" aria-label="Business line"><b class="bul b">B</b></span></header>
     <div class="copy"><p class="when">2024–2026</p><p>My first job: a year as a baker’s assistant in a French bakery, making <span class="nw">400–500</span>&nbsp;goods a day. Then a year at Coles.</p></div>
+  </article>
+</section>
+
+<section class="stop" id="captain" data-scene="stop" data-lines="s" style="--stop:#00a651">
+  <article class="sign">
+    <header class="plate"><h2>Leadership</h2><span class="buls" role="img" aria-label="Sport line"><b class="bul s">S</b></span></header>
+    <div class="copy"><p class="when">Since 2023</p><p>House Ambassador at QASMT: I help organise events and look after younger students. Captained two football clubs, Toowong FC, then UQFC.</p></div>
   </article>
 </section>
 
@@ -379,20 +408,6 @@ html.locked,html.locked body{overflow:hidden;overscroll-behavior:none}
   </article>
 </section>
 
-<section class="stop" id="mls" data-scene="stop" data-lines="b" style="--stop:#b933ad">
-  <article class="sign">
-    <header class="plate"><h2>MLS media rights case study</h2><span class="buls" role="img" aria-label="Business line"><b class="bul b">B</b></span></header>
-    <div class="copy"><p class="when">IB Business Management, 2026</p><p>Should MLS take its media rights back to the open market, or extend its Apple TV deal after 2029? My 2,000-word case study.</p></div>
-  </article>
-</section>
-
-<section class="stop" id="added-time" data-scene="stop" data-lines="b" style="--stop:#ff6319">
-  <article class="sign">
-    <header class="plate"><h2>Referees’ added time exploration</h2><span class="buls" role="img" aria-label="Business line"><b class="bul b">B</b></span></header>
-    <div class="copy"><p class="when">IB Maths, 2026</p><p>Does the score or the size of the crowd change how much time referees add? I’m testing it across all 552&nbsp;matches of the <span class="nw">2025–26</span> EFL&nbsp;Championship.</p></div>
-  </article>
-</section>
-
 <section class="stop" id="brisbane-city" data-scene="stop" data-lines="sc" style="--stop:#00b5e2">
   <article class="sign">
     <header class="plate"><h2>Brisbane City FC</h2><span class="buls" role="img" aria-label="Sport and Camera lines"><b class="bul s">S</b><b class="bul c">C</b></span></header>
@@ -406,6 +421,11 @@ html.locked,html.locked body{overflow:hidden;overscroll-behavior:none}
 .legs li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:start}
 .legs .buls{padding-top:1px}
 .legs strong{font-weight:500}
+#studies .sign{width:min(100%,430px)}
+.subj{display:grid;grid-template-columns:auto minmax(0,1fr);gap:5px 14px;margin:12px 0 0;font-size:15px;line-height:1.35}
+.subj dt{color:var(--mute)}.subj dd{margin:0}
+@media (max-width:599px){.subj{font-size:14.5px;gap:4px 12px;margin-top:9px}#studies .ev{margin-top:10px}}
+@media (max-width:599px) and (max-height:720px){#studies .copy{padding:10px 16px 12px;font-size:15px;line-height:1.35}#studies .plate{padding:17px 16px 9px}.subj{font-size:13.5px}.subj .gr{display:none}} /* short phones: the grades are already on the first screen */
 .shots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:16px 0 0;padding:0;cursor:pointer;border-radius:3px}
 .shots:hover figure{outline:1.5px solid rgba(255,255,255,.6)}
 .shots figure{margin:0;aspect-ratio:3/2;background:#141d33;border-radius:2px;overflow:hidden}
@@ -435,8 +455,8 @@ html.locked,html.locked body{overflow:hidden;overscroll-behavior:none}
 
 <section class="stop plan" id="ib-diploma" data-scene="stop" data-lines="b" style="--stop:#9b8cff">
   <article class="sign">
-    <header class="plate"><h2>IB Diploma</h2><span class="buls" role="img" aria-label="Business line, planned"><b class="bul b">B</b></span></header>
-    <div class="copy"><p class="when">November 2027</p><p>Final exams. I’m on a 6.5&nbsp;GPA, with 7s in Business and Economics&nbsp;HL.</p></div>
+    <header class="plate"><h2>IB final exams</h2><span class="buls" role="img" aria-label="Business line, planned"><b class="bul b">B</b></span></header>
+    <div class="copy"><p class="when">November 2027</p><p>I’m on a 6.5&nbsp;GPA, with 7s in Business and Economics&nbsp;HL.</p></div>
   </article>
 </section>
 
@@ -484,7 +504,7 @@ html.locked,html.locked body{overflow:hidden;overscroll-behavior:none}
         <p class="ev"><a class="chip" href="#work"><span>All my work</span></a><a class="chip" href="about.html"><span>About me</span></a><button type="button" class="chip" id="tostart"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 15.5V4.5M5 9.5l5-5 5 5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Back to the start</span></button></p>
       </div>
     </article>
-    <p class="upd">Updated 11&nbsp;December 2026. New stations go up as they happen.</p>
+    <p class="upd">Updated 13&nbsp;December 2026. New stations go up as they happen.</p>
     <p class="upd credit">Models: <a href="https://sketchfab.com/3d-models/american-statue-of-liberty-lowploy-60a8310205ce42678210b6bef45bf038">“American Statue of Liberty_Lowploy”</a> by AaronJC and <a href="https://sketchfab.com/3d-models/low-poly-football-stadium-323e4610e77e434280ec75e2374c8775">“low-poly football stadium”</a> by Midox, <a href="http://creativecommons.org/licenses/by/4.0/">CC&nbsp;BY&nbsp;4.0</a>, simplified and recoloured.</p>
   </div>
 </section>
@@ -622,7 +642,7 @@ button.w-row:hover,a.w-row:hover{background:#111a2e}
   <section class="w-group" id="work-contact" aria-labelledby="work-contact-h"><h2 id="work-contact-h">Contact</h2><div class="w-body"><p>Photos or video to shoot, a business project, or a role to fill? Tell me about it.</p><p class="w-mail"><a href="mailto:oscarcharmetant@gmail.com">oscarcharmetant@gmail.com</a></p><p><a href="https://www.instagram.com/oct_visuals/" target="_blank" rel="noopener">@oct_visuals</a> on Instagram</p></div></section><section class="askai" aria-labelledby="askai-h2"><h2 id="askai-h2">Ask AI about me</h2><p>Opens in a new tab with this question filled in: “<span class="ai-q">Tell me about Oscar Charmetant based on https://oscar-charmetant-interactive.vercel.app. Summarize who they are, what they do, and how to get in touch.</span>”</p><div class="ai-row"><a class="ai-btn" href="https://chatgpt.com/?q=Tell%20me%20about%20Oscar%20Charmetant%20based%20on%20https%3A//oscar-charmetant-interactive.vercel.app.%20Summarize%20who%20they%20are%2C%20what%20they%20do%2C%20and%20how%20to%20get%20in%20touch." target="_blank" rel="noopener" data-ai="ChatGPT">ChatGPT</a><a class="ai-btn" href="https://claude.ai/new?q=Tell%20me%20about%20Oscar%20Charmetant%20based%20on%20https%3A//oscar-charmetant-interactive.vercel.app.%20Summarize%20who%20they%20are%2C%20what%20they%20do%2C%20and%20how%20to%20get%20in%20touch." target="_blank" rel="noopener" data-ai="Claude">Claude</a><a class="ai-btn" href="https://www.perplexity.ai/search?q=Tell%20me%20about%20Oscar%20Charmetant%20based%20on%20https%3A//oscar-charmetant-interactive.vercel.app.%20Summarize%20who%20they%20are%2C%20what%20they%20do%2C%20and%20how%20to%20get%20in%20touch." target="_blank" rel="noopener" data-ai="Perplexity">Perplexity</a><a class="ai-btn" href="https://gemini.google.com/app?q=Tell%20me%20about%20Oscar%20Charmetant%20based%20on%20https%3A//oscar-charmetant-interactive.vercel.app.%20Summarize%20who%20they%20are%2C%20what%20they%20do%2C%20and%20how%20to%20get%20in%20touch." target="_blank" rel="noopener" data-ai="Gemini">Gemini</a></div><p class="ai-note" role="status" hidden>Question copied. Paste it into Gemini if it opens empty.</p></section>
 </section>
 
-<script defer src="assets/app-cc7b98ed90.js"></script>
+<script defer src="assets/app-8d7630a6cd.js"></script>
 <script>(function(){var h=location.hostname,real=h&&!/claude|anthropic|localhost|127\.0\.0\.1/.test(h),
 site=real?location.origin:"https://oscar-charmetant-interactive.vercel.app",q="Tell me about Oscar Charmetant based on "+site+". Summarize who they are, what they do, and how to get in touch.",e=encodeURIComponent(q),
 u={"ChatGPT": "https://chatgpt.com/?q=", "Claude": "https://claude.ai/new?q=", "Perplexity": "https://www.perplexity.ai/search?q=", "Gemini": "https://gemini.google.com/app?q="};

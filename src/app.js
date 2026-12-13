@@ -22,7 +22,7 @@ const RoundBox = (w, h, d) => new RoundedBoxGeometry(w, h, d, 2, Math.min(h, d) 
 const NIGHT = 0x0a1222;
 const TRAIN_BACK = 6.0;   // the middle car stops this far before the station, so the lead car sits at the platform
 const CAM_BACK = 2.4;
-const MODELS = [null, 'captain', 'bakery', 'finish', 'nyc', 'screen', 'board', 'stadium', 'camera', 'plan-pitch', 'books', 'plane', 'trophy'];
+const MODELS = [null, 'studies', 'screen', 'board', 'bakery', 'captain', 'finish', 'nyc', 'stadium', 'camera', 'plan-pitch', 'books', 'plane', 'trophy'];
 const GLOW = { s: 3.4, b: 2.5, c: 8.5 };
 const MS = 1.8; // model scale
 const BLOCK = 7.5, STREET = 1.1; // city blocks on the ground texture, in scene units
