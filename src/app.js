@@ -6,7 +6,7 @@ import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPa
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { AfterimagePass } from 'three/examples/jsm/postprocessing/AfterimagePass.js';
 import { R, pose, COLOR, OFF, OPEN, STOPS, RIVER_S, STRIPE_W, STRIPE_H, clamp, lerp, smooth, smoother, near, rand, routeDist, ribbonGeo, revealTo, stadiumShape } from './route.js';
-import { makeTextures, boardTex, photoPlaceholder, canvasTex } from './tex.js';
+import { makeTextures, boardTex, photoPlaceholder, canvasTex, arrowTex } from './tex.js';
 import { makeParticles, makeStreaks, makeTrails } from './fx.js';
 import { buildStop, buildPlatform, buildFigure, buildTrain, buildPhotoBoard, DOOR, SEAT_TOP, sit } from './models.js';
 import { ITEMS } from './content.js';
@@ -577,6 +577,24 @@ void main(){
   const landmarks = Promise.all([['eiffel', 'useEiffel'], ['statue', 'useStatue'], ['stadium', 'useStadium']].map(([name, use]) =>
     new GLTFLoader().loadAsync(MODEL_URLS[name]).then((g) => { cliff[use](g.scene); if (started) warm(cliff.group); }).catch((e) => console.warn('model', name, e))));
   const wind = reduce ? null : makeWind(scene);
+  // arrows of light on the track, running on toward the next stop, and the ring that spreads from a station on arrival
+  const AN = 12, arrows = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.62, 0.62).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: arrowTex(), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }), AN);
+  arrows.frustumCulled = false; arrows.renderOrder = 4; arrows.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  for (let i = 0; i < AN; i++) arrows.setColorAt(i, new THREE.Color(0));
+  scene.add(arrows);
+  const arM = new THREE.Matrix4(), arC = new THREE.Color(), WHITE = new THREE.Color(1, 1, 1);
+  function placeArrows(s, t, k, next) {
+    arrows.visible = k > 0.02; if (!arrows.visible) return;
+    for (let i = 0; i < AN; i++) {
+      const u = ((i + (reduce ? 0 : t * 1.5)) % AN) / AN, q = s + 7.7 + u * AN * 0.95, p = R.at(Math.min(q, R.total));
+      arM.makeRotationY(Math.atan2(p.ty, p.tx)).setPosition(p.x, 0.17, -p.y); arrows.setMatrixAt(i, arM);
+      const a = q > S_END + 4 ? 0 : k * Math.min(1, u * 5) * Math.pow(1 - u, 1.2);
+      arrows.setColorAt(i, arC.set(next).lerp(WHITE, 0.6).multiplyScalar(a * 1.5));
+    }
+    arrows.instanceMatrix.needsUpdate = true; arrows.instanceColor.needsUpdate = true;
+  }
+  const wave = new THREE.Mesh(new THREE.RingGeometry(0.86, 1, 72).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
+  wave.renderOrder = 3; wave.userData.t = -9; scene.add(wave);
   const streaks = reduce ? null : makeStreaks(scene, T.streak);
   const trails = reduce ? null : makeTrails(scene);
 
@@ -691,29 +709,51 @@ void main(){
     if (board.byKey && !document.querySelector('dialog[open]')) goBtn.focus({ preventScroll: true }); // keyboard users land on it
   }
   function hideGo() { goBox.classList.remove('in'); goBox.hidden = true; }
-  // A game-style prompt: what to do, shown once at the start and once on arrival at the first stop.
-  const nudge = document.getElementById('nudge'), nudgeTo = nudge.querySelector('.n-to');
-  let nudgeOff = null, nudgeShown = false, nudgeGen = 0;
-  function showNudge(what, bottom, kind = '') {
-    nudgeTo.textContent = what; nudge.style.bottom = bottom ? bottom + 'px' : ''; nudge.style.left = '';
-    nudge.dataset.kind = kind;
-    nudge.querySelector('.w-swipe').textContent = kind === 'side' ? 'Swipe' : kind === 'tap' ? 'Tap' : kind === 'hold' ? 'Hold' : 'Swipe up';
-    nudge.querySelector('.w-wheel').textContent = kind === 'tap' ? 'Click' : kind === 'hold' ? 'Hold' : 'Scroll';
+  // The next step, always on screen while the site is waiting for the visitor: one white button that says what happens next
+  // and does it when pressed. Scrolling, swiping and the keyboard do the same things.
+  const nudge = document.getElementById('nudge'), nudgeDo = nudge.querySelector('.n-do'), nudgeTo = nudge.querySelector('.n-to');
+  let nudgeGen = 0, stepKey = '', stepGo = null, movedAt = 0;
+  function showNudge(what, or, kind) {
+    nudgeDo.textContent = what; nudgeTo.textContent = or; nudge.dataset.kind = kind; nudge.disabled = kind === 'hold';
     nudge.hidden = false; const gen = ++nudgeGen; requestAnimationFrame(() => requestAnimationFrame(() => { if (gen === nudgeGen) nudge.classList.add('in'); }));
   }
   function hideNudge() {
-    if (nudgeOff) { nudgeOff(); nudgeOff = null; }
-    nudgeGen++;
+    stepKey = ''; stepGo = null; nudgeGen++;
     if (nudge.hidden) return;
-    nudge.classList.remove('in'); setTimeout(() => { if (!nudge.classList.contains('in')) nudge.hidden = true; }, 500);
+    nudge.classList.remove('in'); setTimeout(() => { if (!nudge.classList.contains('in')) nudge.hidden = true; }, 400);
   }
-  // At the first stop: on a phone the card fills the bottom, so the prompt sits just above it.
-  function arrived() {
-    const sg = anchors[1] && anchors[1].el.querySelector('.sign'), top = sg ? sg.getBoundingClientRect().top : H;
-    showNudge('to ride', !wide && top < H - 40 ? Math.round(H - top + 14) : 0);
-    const y0 = scrollY, onScroll = () => { if (Math.abs(scrollY - y0) > 30) hideNudge(); };
-    addEventListener('scroll', onScroll, { passive: true });
-    nudgeOff = () => removeEventListener('scroll', onScroll);
+  nudge.addEventListener('click', (e) => { if (!e.detail) board.byKey = true; if (stepGo) stepGo(); }); // no detail: pressed from the keyboard
+  addEventListener('scroll', () => { movedAt = performance.now(); }, { passive: true });
+  // What the visitor can do right now: [key, what the button says, the other way to do it, glyph, what pressing it does]
+  function nextStep(now) {
+    const orScroll = touchUI ? 'or swipe up' : 'or scroll';
+    if (board.phase === 'sign') return now - t0 > 1200 ? ['board', 'Get on the train', orScroll, 'ride', () => forward()] : null;
+    if (board.phase !== 'done' || autoRaf || flying()) return null;
+    if (CL.mode === 'ready') return ['hold', 'Press and hold to run', 'Let go at the edge', 'hold', null];
+    if (CL.mode !== 'walk') return null;
+    if (scrollY >= maxScroll() - 3) {
+      if (!onCliff() || CL.pending) return null;
+      return CL.c > 0.88 ? ['tap', 'Put on the glider', touchUI ? 'or tap it' : 'or click it', 'tap', equip] : ['side', 'Walk to the glider', touchUI ? 'or swipe' : 'or scroll', 'side', equip];
+    }
+    const n = anchors.findIndex((x, i) => i > 0 && x.y > scrollY + 30);
+    if (n < 0) return null;
+    const last = n === anchors.length - 1, name = last ? 'The lookout' : barST[n] ? barST[n].name : '';
+    return ['go' + n, 'Next stop: ' + name, orScroll, 'ride', () => rideTo(last ? maxScroll() : anchors[n].y)];
+  }
+  function guide(now) {
+    const st = nextStep(now);
+    if (!st) { if (stepKey) hideNudge(); return; }
+    // a card sliding past underneath: step aside until the scrolling stops
+    let hit = false;
+    if (st[0].startsWith('go') && now - movedAt < 450) {
+      const r = nudge.getBoundingClientRect();
+      for (const an of [anchors[seg], anchors[seg + 1]]) { const sg = an && an.el && an.el.querySelector('.sign'); if (!sg) continue; const q = sg.getBoundingClientRect(); if (q.left < r.right + 6 && q.right > r.left - 6 && q.top < r.bottom + 6 && q.bottom > r.top - 6) hit = true; }
+    }
+    nudge.classList.toggle('aside', hit);
+    if (st[0] === stepKey) return;
+    stepKey = st[0]; stepGo = st[4];
+    showNudge(st[1], st[2], st[3]);
+    if (onCliff() && scrollY >= maxScroll() - 3) placeCliffUi(); else { nudge.style.left = ''; nudge.style.bottom = ''; }
   }
   function launch() { if (board.phase !== 'seated' || goBox.hidden) return; hideGo(); setPhase('launch', performance.now()); }
   function finishBoarding(ride) {
@@ -725,17 +765,19 @@ void main(){
   // A link, the keyboard or a restored scroll that goes further down the page skips the opening.
   function skipBoarding() { if (board.phase === 'done') return; finishBoarding(false); cur = null; lastS = null; hornArmed = false; }
   goBtn.addEventListener('click', launch);
-  // After the pull-out, the train leaves for the first stop on its own; any input hands control back.
+  // The train drives itself: to the first stop after the pull-out, and to the next one when the button is pressed. Any input hands control back.
   let autoRaf = 0;
-  function autoRide() {
-    const y1 = anchors[1] ? anchors[1].y : 0;
-    if (y1 < 4) return;
-    const t1 = performance.now(), D = 3200, evs = ['wheel', 'touchstart', 'keydown', 'pointerdown'];
+  function rideTo(y1) {
+    const y0 = scrollY, gap = Math.abs(y1 - y0);
+    if (gap < 4) return;
+    if (reduce) { scrollTo({ top: y1, behavior: 'instant' }); return; }
+    const t1 = performance.now(), D = clamp(gap * 3.6, 1200, 4600), evs = ['wheel', 'touchstart', 'keydown', 'pointerdown'];
     const stop = () => { cancelAnimationFrame(autoRaf); autoRaf = 0; evs.forEach(n => removeEventListener(n, stop, true)); };
     evs.forEach(n => addEventListener(n, stop, { capture: true, passive: true }));
-    const step = (now) => { const k = clamp((now - t1) / D, 0, 1), e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2; scrollTo({ top: y1 * e, behavior: 'instant' }); if (k < 1) autoRaf = requestAnimationFrame(step); else { stop(); arrived(); } };
+    const step = (now) => { const k = clamp((now - t1) / D, 0, 1), e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2; scrollTo({ top: y0 + (y1 - y0) * e, behavior: 'instant' }); if (k < 1) autoRaf = requestAnimationFrame(step); else stop(); };
     autoRaf = requestAnimationFrame(step);
   }
+  const autoRide = () => rideTo(anchors[1] ? anchors[1].y : 0);
   // Input while the page is held at the top: scrolling down boards, then (once the button is up) starts the ride.
   const holding = () => board.phase !== 'done' && !paused && !root.classList.contains('has-modal');
   const forward = () => { if (board.phase === 'sign') startBoarding(); else if (board.phase === 'seated' && !goBox.hidden && performance.now() - board.goAt > 700) launch(); };
@@ -1067,7 +1109,7 @@ void main(){
     toast(q >= 1 ? 'Perfect launch' : CL.d >= cliff.runLen ? 'Ran off the edge' : q > 0.55 ? 'Nice jump' : 'Early jump', q >= 1);
     sfx(q >= 1 ? 'beep' : 'pop');
     setMode('fly');
-    if (!CL.boostHinted) { CL.boostHinted = true; setTimeout(() => { if (CL.mode === 'fly') toast(touchUI ? 'Hold to speed up' : 'Hold Space or click to speed up'); }, 1700); }
+    if (!CL.boostHinted) { CL.boostHinted = true; setTimeout(() => { if (CL.mode === 'fly') toast(touchUI ? 'Drag to steer, hold to speed up' : 'Move the mouse to steer, hold it down to speed up', false, 3200); }, 1700); }
   }
   function runStep(t, dt) {
     const target = CL.auto ? cliff.runLen - ZONE * 0.5 : Infinity;
@@ -1131,7 +1173,7 @@ void main(){
   const runbar = document.getElementById('runbar'), runMark = runbar.querySelector('i');
   const toastEl = document.getElementById('toast');
   let toastT = 0;
-  function toast(text, good) { toastEl.textContent = text; toastEl.classList.toggle('good', !!good); toastEl.classList.remove('in'); void toastEl.offsetWidth; toastEl.classList.add('in'); clearTimeout(toastT); toastT = setTimeout(() => toastEl.classList.remove('in'), 1500); }
+  function toast(text, good, ms = 1500) { toastEl.textContent = text; toastEl.classList.toggle('good', !!good); toastEl.classList.remove('in'); void toastEl.offsetWidth; toastEl.classList.add('in'); clearTimeout(toastT); toastT = setTimeout(() => toastEl.classList.remove('in'), ms); }
   // prompts sit in the open part of the view: right of the card on a laptop, just above it on a phone
   const askEnd = document.getElementById('askai-end');
   function placeCliffUi() {
@@ -1259,19 +1301,7 @@ void main(){
     { const bk = CL.mode === 'fly' || CL.mode === 'fade' ? (CL.boostK || 0) : 0;
       blur.enabled = !reduce && bk > 0.02; blur.uniforms.damp.value = 0.72 * bk;
       boostFx.style.opacity = (reduce ? 0.5 : 1) * Math.min(1, bk * 1.1).toFixed(3); if (bk > 0.02 && !reduce) boostFx.style.transform = `scale(${(1.02 + Math.random() * 0.03).toFixed(3)}) rotate(${(Math.random() * 4).toFixed(2)}deg)`; }
-    // arriving: the prompt to walk, once
     const here = onCliff() && scrollY >= maxScroll() - 3;
-    if (here && !CL.met && CL.mode === 'walk' && CL.c < 0.05) { CL.met = true; placeCliffUi(); showNudge('to walk the cliff', wide ? 0 : Math.round(H - cardR.top + 14), 'side'); placeCliffUi(); }
-    if (CL.met && nudge.dataset.kind === 'side' && (CL.c > 0.12 || !here)) hideNudge();
-    // at the glider: click it; with it on: hold to run, let go at the edge
-    const want = here && CL.mode === 'walk' && CL.c > 0.88 ? 'tap' : here && CL.mode === 'ready' ? 'hold' : '';
-    if (want !== (CL.prompt || '')) {
-      CL.prompt = want;
-      if (want === 'tap') showNudge('the glider to put it on', wide ? 0 : Math.round(H - cardR.top + 14), 'tap');
-      else if (want === 'hold') showNudge('to run, let go at the edge', wide ? 0 : Math.round(H - cardR.top + 14), 'hold');
-      else if (nudge.dataset.kind === 'tap' || nudge.dataset.kind === 'hold') hideNudge();
-      if (want) placeCliffUi();
-    }
     const showBar = here && (CL.mode === 'ready' || CL.mode === 'run');
     runbar.classList.toggle('in', showBar);
     if (showBar) { const f = CL.mode === 'run' ? clamp(CL.d / cliff.runLen, 0, 1) : 0; runMark.style.left = (f * 100).toFixed(1) + '%'; runbar.classList.toggle('zone', CL.mode === 'run' && cliff.runLen - CL.d <= ZONE); }
@@ -1377,7 +1407,7 @@ void main(){
       if (!on) { gi.passed = false; return; }
       const dd = CL.d - gi.g.d;
       if (dd > -85 && dd < 28 && Math.abs(dd) < best) { best = Math.abs(dd); show = i; }
-      if (!gi.passed && dd > 0) { gi.passed = true; gi.flash = t; sfx('beep'); }
+      if (!gi.passed && dd > 0) { gi.passed = true; gi.flash = t; sfx('beep'); if (!reduce && !still) fireworks(3); }
       const fl = gi.flash ? Math.max(0, 1 - (t - gi.flash) / 0.8) : 0;
       gi.g.disc.opacity = 0.16 + fl * 0.5; gi.g.group.scale.setScalar(1 + fl * 0.12);
     });
@@ -1414,11 +1444,34 @@ void main(){
   const tkList = ticket.querySelector('.tk-s');
   const tkSlots = barST.slice(1).map((s) => { const li = document.createElement('li'); li.style.setProperty('--c', s.color); li.appendChild(document.createElement('i')); tkList.appendChild(li); return li; });
   const stamped = new Set();
+  // Arriving somewhere for the first time: a ring of light runs out from the station in its colour. At the lookout, fireworks.
+  function arrive(k) {
+    if (reduce || still) return;
+    const c = barST[k].color;
+    if (k === LOOK_I) { fireworks(7); return; }
+    const p = markers[k].g.position;
+    wave.position.set(p.x, 0.16, p.z); wave.material.color.set(c).multiplyScalar(1.6); wave.userData.t = performance.now() / 1000;
+    for (let i = 0; i < 26; i++) { const a = i / 26 * Math.PI * 2; fx.emit({ at: tmp.set(p.x + Math.cos(a) * 1.1, 0.2, p.z + Math.sin(a) * 1.1), count: 3, colors: [c, '#ffffff'], speed: 2.3, dir: [Math.cos(a) * 0.45, 1, Math.sin(a) * 0.45], spread: 0.22, life: 1.5, size: 0.085, gravity: -2.2, drag: 0.94, bright: 2 }); }
+  }
+  const FIRE = [['#0055a4', '#ffffff', '#ef4135'], ['#00933c', '#d8ffe6'], ['#ff6319', '#ffe0b0'], ['#5c8dff', '#ffffff'], ['#ffd45c', '#fff3c4']];
+  const fq = [];
+  function fireworks(n) { const t = performance.now() / 1000; for (let i = 0; i < n; i++) fq.push({ t: t + 0.15 + i * 0.42, i }); }
+  const fF = new THREE.Vector3(), fR = new THREE.Vector3();
+  function fireTick(t) {
+    while (fq.length && fq[0].t <= t) {
+      const q = fq.shift(); cam.getWorldDirection(fF); fR.crossVectors(fF, WUP).normalize();
+      const sd = ((q.i * 0.618) % 1 - 0.5) * (wide ? 34 : 15) + (wide ? 5 : 0);
+      tmp.copy(cam.position).addScaledVector(fF, 46).addScaledVector(fR, sd); tmp.y = cam.position.y + 5.5 + ((q.i * 0.37) % 1) * 5;
+      fx.emit({ at: tmp, count: 130, colors: FIRE[q.i % FIRE.length], speed: 7, dir: [0, 0, 0], spread: 1, cone: 1, tall: 1, life: 2.1, size: 0.55, gravity: -1.8, drag: 0.88, bright: 1.15 });
+      sfx('pop');
+    }
+  }
   function stampAt(i, state) {
     if (board.phase !== 'done') return;
     const k = i < 0 ? LOOK_I : i;
     if (k < 1 || stamped.has(k) || !/^(This stop|You are here|Your stop)$/.test(state)) return;
     stamped.add(k);
+    arrive(k);
     const li = tkSlots[k - 1]; if (!li) return;
     li.classList.add('on', 'fresh'); setTimeout(() => li.classList.remove('fresh'), 900);
     ticket.classList.add('bump'); setTimeout(() => ticket.classList.remove('bump'), 500);
@@ -1599,6 +1652,12 @@ void main(){
       }
     }
 
+    // the way on, and the arrival ring
+    placeArrows(st.s, t, smooth(clamp((st.ub - 0.9) / 0.1, 0, 1)) * (1 - st.cl) * (1 - 0.75 * f) * lights, (ST[Math.min(seg + 1, HERE)] || ST[HERE]).color);
+    { const wv = (t - wave.userData.t) / 1.5; wave.visible = wv >= 0 && wv < 1; if (wave.visible) { const o = 1 - Math.pow(1 - wv, 3); wave.scale.setScalar(1.2 + o * 9); wave.material.opacity = (1 - wv) * 0.8; } }
+    fireTick(t);
+    bloom.strength = lerp(0.26, 0.55, smooth(clamp((st.ub - 0.75) / 0.25, 0, 1))); // softer glow while the view is right beside the train
+
     // stations, their models and photo frames
     const show = 1 - e;
     for (let i = 0; i < ST.length; i++) {
@@ -1720,6 +1779,7 @@ void main(){
     if (paused || overPage(e.target) || document.querySelector('dialog[open]')) return;
     const o = pick(e.clientX, e.clientY);
     if (o) o.click(performance.now() / 1000);
+    if (board.phase === 'sign') startBoarding(); // anywhere on the picture gets you on
   });
 
   function draw() { placeLamps(); composer.render(); }
@@ -1752,7 +1812,7 @@ void main(){
     boardTick(now);
     cliffTick(now / 1000, dt);
     root.classList.toggle('tk-on', board.phase === 'done' && seg >= 1 && !flying());
-    if (!nudgeShown && board.phase === 'sign' && now - t0 > 1200) { nudgeShown = true; showNudge('to board'); }
+    guide(now);
     const intro = introLen ? clamp((now - t0) / introLen, 0, 1) : 1;
     const tg = target();
     if (!cur) cur = { ...tg };

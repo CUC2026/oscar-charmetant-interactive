@@ -29,7 +29,7 @@ export function makeParticles(scene, dotTex, N = 1600) {
       const sp = o.speed * (0.4 + Math.random() * 0.8);
       const dir = o.dir || [0, 1, 0];
       vel[i * 3] = dir[0] * sp + Math.cos(a) * sp * (o.spread ?? 0.6);
-      vel[i * 3 + 1] = dir[1] * sp + e * sp * 0.3;
+      vel[i * 3 + 1] = dir[1] * sp + e * sp * (o.tall ?? 0.3);
       vel[i * 3 + 2] = dir[2] * sp + Math.sin(a) * sp * (o.spread ?? 0.6);
       pos[i * 3] = o.at.x + (Math.random() - 0.5) * (o.jitter || 0); pos[i * 3 + 1] = o.at.y; pos[i * 3 + 2] = o.at.z + (Math.random() - 0.5) * (o.jitter || 0);
       c.set(o.colors[Math.floor(Math.random() * o.colors.length)]).multiplyScalar(o.bright ?? 1.6);

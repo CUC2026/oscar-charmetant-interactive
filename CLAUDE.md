@@ -53,6 +53,7 @@ Live site: https://oscar-charmetant-interactive.vercel.app (Vercel deploys `main
 
 ## Known gotchas
 
+- **The next step is always on screen.** One white button (`#nudge`, driven by `nextStep` in app.js) says what to do and does it when pressed: board, next stop, walk to the glider, put it on. If you add a state where the site waits for the visitor, add its step there. Someone who never scrolls must be able to reach the black screen.
 - **Lamps:** three.js rebuilds every lit material when the number of lights in view changes, which froze the ride for up to two seconds. Point lights added to a model are swapped for a fixed set (`lampPool` in app.js). Add them while the scene is being built, and don't add or remove lights later.
 - **Warm-up:** `warm()` in app.js prepares all shaders and shapes before the first frame. Anything added to the scene afterwards needs `warm(thatObject)` or it will stutter when first seen.
 - **Edge smoothing** is set on the composer's buffers (`SAMPLES`), not on the canvas.

@@ -230,3 +230,11 @@ export function photoPlaceholder(art) {
     g.restore();
   });
 }
+
+// An arrowhead of light for the track, pointing along +x.
+export function arrowTex() {
+  return canvasTex(128, 128, (c, w, h) => {
+    c.clearRect(0, 0, w, h); c.lineCap = 'round'; c.lineJoin = 'round'; c.strokeStyle = '#fff'; c.shadowColor = '#fff';
+    for (const [lw, al, bl] of [[22, 0.22, 18], [11, 1, 8]]) { c.lineWidth = lw; c.globalAlpha = al; c.shadowBlur = bl; c.beginPath(); c.moveTo(w * 0.36, h * 0.2); c.lineTo(w * 0.68, h * 0.5); c.lineTo(w * 0.36, h * 0.8); c.stroke(); }
+  });
+}

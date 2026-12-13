@@ -244,15 +244,21 @@ html.locked,html.locked body{overflow:hidden;overscroll-behavior:none}
 .startride button{pointer-events:auto;display:inline-flex;align-items:center;gap:10px;min-height:54px;padding:0 28px 0 22px;font:inherit;font-size:18px;font-weight:500;letter-spacing:-.01em;color:#000;background:#fff;border:0;border-radius:999px;cursor:pointer;box-shadow:0 12px 36px rgba(0,0,0,.5)}
 .startride svg{width:18px;height:18px;flex:none}
 .flat .startride,.in-work .startride{display:none!important}
-.nudge{position:fixed;z-index:4;left:50%;bottom:calc(7svh + env(safe-area-inset-bottom));display:flex;align-items:center;gap:12px;padding:12px 24px 12px 16px;background:#000;color:#fff;border-radius:999px;box-shadow:0 0 0 1px rgba(255,255,255,.22),0 12px 36px rgba(0,0,0,.5);font-size:18px;line-height:1;white-space:nowrap;pointer-events:none;opacity:0;transform:translate(-50%,12px);transition:opacity .5s ease,transform .5s ease}
-.nudge.in{opacity:1;transform:translate(-50%,0)}
+.nudge{position:fixed;z-index:4;left:50%;bottom:calc(7svh + env(safe-area-inset-bottom));display:flex;align-items:center;gap:12px;min-height:58px;width:max-content;max-width:calc(100vw - 24px);padding:8px 26px 8px 18px;border:0;font:inherit;text-align:left;background:#fff;color:#000;border-radius:999px;box-shadow:0 12px 36px rgba(0,0,0,.5);white-space:nowrap;cursor:pointer;pointer-events:none;opacity:0;transform:translate(-50%,12px);transition:opacity .5s ease,transform .5s ease}
+.nudge[hidden],.startride[hidden],.act[hidden]{display:none} /* otherwise they stay on the page unseen and catch clicks */
+.nudge.in{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+.nudge.in.aside{opacity:0;pointer-events:none;transition-duration:.2s}
+.nudge:disabled{pointer-events:none;background:#000;color:#fff;box-shadow:0 0 0 1px rgba(255,255,255,.3),0 12px 36px rgba(0,0,0,.5)}
+.nudge:focus-visible{outline:3px solid #7db4ff;outline-offset:3px}
+@media (hover:hover){.nudge:hover{background:#e9edf5}}
 .nudge::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:0 0 0 1.5px #fff;opacity:0;animation:n-ring 2.4s ease-out infinite}
 @keyframes n-ring{0%{opacity:.7;transform:scale(1)}70%,100%{opacity:0;transform:scale(1.12,1.35)}}
-.nudge b{font-weight:600}
-.n-to{color:#c9d2e3}
-.n-glyph{display:grid;width:24px;height:34px}
+.n-t{display:grid;gap:3px;min-width:0}
+.nudge b{font-size:18px;line-height:1.15;font-weight:600;letter-spacing:-.01em;overflow:hidden;text-overflow:ellipsis}
+.n-to{font-size:13px;line-height:1.15;color:#4d5568}.nudge:disabled .n-to{color:#c9d2e3}
+.n-glyph{display:grid;flex:none;width:22px;height:32px}
 .n-glyph svg{grid-area:1/1;width:100%;height:100%;overflow:visible}
-.g-swipe,.w-swipe,.g-side{display:none}
+.g-swipe,.g-side{display:none}
 .nudge[data-kind=side] .n-glyph{width:38px;height:26px}
 .nudge[data-kind=side] .g-wheel,.nudge[data-kind=side] .g-swipe{display:none!important}
 .nudge[data-kind=side] .g-side{display:block}
@@ -285,7 +291,7 @@ html.locked,html.locked body{overflow:hidden;overscroll-behavior:none}
 .flat .runbar,.flat .toast,.flat #ringcaps,.in-work .runbar,.in-work .toast,.in-work #ringcaps{display:none!important}
 .nudge .sd{animation:n-side 1.8s cubic-bezier(.45,0,.25,1) infinite}
 @keyframes n-side{0%,100%{transform:translateX(-7px)}50%{transform:translateX(7px)}}
-@media (hover:none) and (pointer:coarse){.g-swipe,.w-swipe{display:block}.w-swipe{display:inline}.g-wheel,.w-wheel{display:none}}
+@media (hover:none) and (pointer:coarse){.g-swipe{display:block}.g-wheel{display:none}}
 .nudge .wh{animation:n-wheel 1.5s cubic-bezier(.5,0,.3,1) infinite}
 .nudge .tip{animation:n-tip 1.6s cubic-bezier(.45,0,.25,1) infinite}
 .nudge .tr{stroke-dasharray:24;animation:n-trail 1.6s cubic-bezier(.45,0,.25,1) infinite}
@@ -293,7 +299,7 @@ html.locked,html.locked body{overflow:hidden;overscroll-behavior:none}
 @keyframes n-tip{0%{transform:translateY(0);opacity:0}15%{opacity:1}70%{transform:translateY(-22px);opacity:1}100%{transform:translateY(-22px);opacity:0}}
 @keyframes n-trail{0%,15%{stroke-dashoffset:-24;opacity:.45}70%{stroke-dashoffset:0;opacity:.45}100%{stroke-dashoffset:0;opacity:0}}
 .flat .nudge,.in-work .nudge{display:none!important}
-.has-modal .nudge{opacity:0}
+.has-modal .nudge{opacity:0;pointer-events:none}
 .flat .cue{display:none}
 @media (prefers-reduced-motion:reduce){.nudge{transition:none;transform:translate(-50%,0)}.nudge .tr{stroke-dashoffset:0;opacity:.45}.nudge .tip{transform:translateY(-11px)}}
 @media (prefers-reduced-motion:reduce){.startride{transition:none;transform:none}}
@@ -343,7 +349,7 @@ html.locked,html.locked body{overflow:hidden;overscroll-behavior:none}
     </div>
   </div>
   <div class="flatmap" id="flatmap" aria-hidden="true"></div>
-  <div class="nudge" id="nudge" hidden><span class="n-glyph" aria-hidden="true"><svg class="g-wheel" viewBox="0 0 26 38"><rect x="2" y="2" width="22" height="34" rx="11" fill="none" stroke="currentColor" stroke-width="2"/><path class="wh" d="M13 9v6" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg><svg class="g-hold" viewBox="0 0 30 30"><circle class="hr" cx="15" cy="15" r="12" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="15" cy="15" r="5.5" fill="currentColor"/></svg><svg class="g-side" viewBox="0 0 40 26"><path d="M5 13h30M10 8l-5 5 5 5M30 8l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><circle class="sd" cx="20" cy="13" r="3.4" fill="currentColor"/></svg><svg class="g-swipe" viewBox="0 0 26 38"><path class="tr" d="M13 31V7" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><circle class="tip" cx="13" cy="30" r="6.5" fill="currentColor"/></svg></span><span class="n-t"><b class="w-wheel">Scroll</b><b class="w-swipe">Swipe up</b> <span class="n-to">to board</span></span></div>
+  <button type="button" class="nudge" id="nudge" hidden><span class="n-glyph" aria-hidden="true"><svg class="g-wheel" viewBox="0 0 26 38"><rect x="2" y="2" width="22" height="34" rx="11" fill="none" stroke="currentColor" stroke-width="2"/><path class="wh" d="M13 9v6" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg><svg class="g-hold" viewBox="0 0 30 30"><circle class="hr" cx="15" cy="15" r="12" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="15" cy="15" r="5.5" fill="currentColor"/></svg><svg class="g-side" viewBox="0 0 40 26"><path d="M5 13h30M10 8l-5 5 5 5M30 8l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><circle class="sd" cx="20" cy="13" r="3.4" fill="currentColor"/></svg><svg class="g-swipe" viewBox="0 0 26 38"><path class="tr" d="M13 31V7" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><circle class="tip" cx="13" cy="30" r="6.5" fill="currentColor"/></svg></span><span class="n-t"><b class="n-do">Get on the train</b> <span class="n-to">or scroll</span></span></button>
   <div class="startride" id="go" hidden><button type="button"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6.5 4.2v11.6L16 10z" fill="currentColor"/></svg><span>Start the ride</span></button></div>
 </section>
 
@@ -360,7 +366,7 @@ html.locked,html.locked body{overflow:hidden;overscroll-behavior:none}
 .plan .bul.s{color:#2fc46a}
 .plan .bul.b{color:var(--b)}
 .plan .bul.c{color:#5b8cff}
-@media (max-width:899px){.stop{align-items:end;padding:0 16px 6svh}.sign{width:100%;max-width:520px}}
+@media (max-width:899px){.stop{align-items:end;padding:0 16px calc(84px + env(safe-area-inset-bottom))}.nudge{bottom:calc(16px + env(safe-area-inset-bottom))}.sign{width:100%;max-width:520px}}
 </style>
 
 <section class="stop" id="captain" data-scene="stop" data-lines="s" style="--stop:#00a651">
@@ -601,7 +607,7 @@ button.w-row:hover,a.w-row:hover{background:#111a2e}
   .depart .facts{grid-template-columns:1.25fr 1fr;gap:3px 16px;margin-top:8px;font-size:13px}.depart .legend,.depart .cue{display:none}
   .depart .acts{margin-top:10px;gap:6px}.depart .chip{min-height:38px;font-size:13.5px}
   .nudge,.startride,.act{bottom:calc(10px + env(safe-area-inset-bottom))}
-  .nudge{padding:5px 18px 5px 12px;font-size:15px}.nudge .n-glyph,.nudge[data-kind] .n-glyph{width:20px;height:26px}
+  .nudge{left:80%!important;bottom:calc(10px + env(safe-area-inset-bottom))!important;max-width:32vw;min-height:46px;padding:4px 18px 4px 12px}.at-cliff .nudge{bottom:calc(30px + env(safe-area-inset-bottom))!important}.nudge b{font-size:15px}.n-to{font-size:12px}.nudge .n-glyph,.nudge[data-kind] .n-glyph{width:20px;height:26px}
   .startride button{min-height:44px;font-size:16px}
   .stop{padding:0 var(--gut) 10px}.sign,.here .sign{width:min(58vw,520px);max-width:none}
   .sign .plate{padding:14px 14px 7px 16px;border-bottom-width:4px}.sign .plate h2{font-size:20px}.sign .bul{width:21px;height:21px;font-size:12px}
@@ -609,7 +615,7 @@ button.w-row:hover,a.w-row:hover{background:#111a2e}
   .sign .ev,.sign .copy p.ev{margin-top:9px;gap:6px}.sign .chip{min-height:38px;padding:0 11px;font-size:13.5px}.sign .chip em{font-size:12px}
   .cliff .end{padding:0 var(--gut) 8px}.end .ig,.end .upd:not(.credit){display:none}.end .mail{margin:6px 0 0!important}.mail a{font-size:16px}.mail button{min-height:36px;font-size:14px}.end .upd.credit{margin-top:5px;font-size:10.5px}
   .cl-black #askai-end{display:none}
-  .runbar{left:auto!important;right:var(--gut);bottom:calc(24px + env(safe-area-inset-bottom))!important;width:30vw;transform:translateY(8px)}.runbar.in{transform:none}
+  .runbar{left:auto!important;right:calc(20% - 15vw);bottom:calc(92px + env(safe-area-inset-bottom))!important;width:30vw;transform:translateY(8px)}.runbar.in{transform:none}
   .cl-black .act{left:auto!important;right:var(--gut);bottom:calc(10px + env(safe-area-inset-bottom))!important;flex-direction:column;align-items:stretch;width:30vw;transform:translateY(12px)}.cl-black .act.in{transform:none}
   .cl-black .act button{min-height:36px;justify-content:center}
   .overview{top:calc(var(--bar) + 6px);left:calc(var(--gut) - 8px);right:var(--gut);max-height:calc(100svh - var(--bar) - 136px)!important}

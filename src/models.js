@@ -928,12 +928,35 @@ function buildInterior(K, x0, xb1) {
 }
 export const SEAT_TOP = DOOR.floor + 0.1;
 
+// What you see through the lit windows: ceiling light, rows of blue seats and a few passengers. Four views side by side.
+function carriageTex() {
+  return canvasTex(1024, 224, (c, w, h) => {
+    const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#fff6e2'); g.addColorStop(0.22, '#f3dcb4'); g.addColorStop(0.75, '#c79f6e'); g.addColorStop(1, '#8d6a48');
+    c.fillStyle = g; c.fillRect(0, 0, w, h);
+    const q = w / 4;
+    for (let k = 0; k < 4; k++) {
+      c.save(); c.beginPath(); c.rect(k * q, 0, q, h); c.clip(); c.translate(k * q, 0);
+      c.fillStyle = '#ffffff'; c.fillRect(0, 14, q, 13);
+      c.fillStyle = 'rgba(90,66,46,.55)'; c.fillRect(0, 52, q, 5); // the rail the straps hang from
+      for (let x = 24 + k * 9; x < q; x += 58) { c.fillRect(x, 56, 3, 20); c.lineWidth = 4; c.strokeStyle = 'rgba(90,66,46,.55)'; c.beginPath(); c.arc(x + 1.5, 84, 8, 0, 7); c.stroke(); }
+      const person = (x, skin, hair, top, s = 1) => { c.fillStyle = top; c.beginPath(); c.ellipse(x, h + 10, 40 * s, 74 * s, 0, Math.PI, 0); c.fill(); c.fillStyle = skin; c.beginPath(); c.arc(x, h - 82 * s, 20 * s, 0, 7); c.fill(); c.fillStyle = hair; c.beginPath(); c.arc(x, h - 87 * s, 21 * s, Math.PI * 0.95, Math.PI * 2.05); c.fill(); };
+      if (k === 0) person(88, '#b98460', '#2a1c16', '#34507c');
+      if (k === 1) { person(70, '#d9a27c', '#5b3a22', '#7b3344', 0.95); person(178, '#8a5a3c', '#17110e', '#3d5a4a', 1.04); }
+      if (k === 2) person(186, '#cf9a76', '#b98b4a', '#4a4468');
+      c.fillStyle = '#23407e'; for (const x of [4, 92, 180]) { c.beginPath(); c.roundRect(x, h - 48, 72, 80, 14); c.fill(); }
+      c.fillStyle = 'rgba(255,255,255,.16)'; for (const x of [4, 92, 180]) c.fillRect(x + 12, h - 44, 48, 4);
+      c.restore();
+    }
+  });
+}
+
 export function buildTrain(K) {
   const Y0 = TRAIN_Y0, W = TRAIN_W, H = TRAIN_H;
-  const body = new THREE.MeshStandardMaterial({ color: 0xc9d0db, metalness: 0.55, roughness: 0.26, envMap: K.env, envMapIntensity: 0.42 });
+  const body = new THREE.MeshStandardMaterial({ color: 0xc3cad6, metalness: 0.5, roughness: 0.4, envMap: K.env, envMapIntensity: 0.42 });
   const glass = new THREE.MeshStandardMaterial({ color: 0x07090e, metalness: 0.6, roughness: 0.08, envMap: K.env, envMapIntensity: 1.0 });
   const livery = new THREE.MeshStandardMaterial({ color: 0xf5f5f5, emissive: 0xf5f5f5, emissiveIntensity: 0.8, roughness: 0.4 });
-  const pane = new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 0.84, 0.6).multiplyScalar(1.25) });
+  const pane = new THREE.MeshBasicMaterial({ map: carriageTex(), color: new THREE.Color(1, 0.84, 0.6).multiplyScalar(1.25) });
+  const view = (g, k) => { const u = g.attributes.uv; for (let i = 0; i < u.count; i++) u.setX(i, (k % 4 + 0.02 + u.getX(i) * 0.96) / 4); return g; }; // which of the four carriage views a window shows
   const doorMat = new THREE.MeshStandardMaterial({ color: 0xaeb6c3, metalness: 0.55, roughness: 0.3, envMap: K.env, envMapIntensity: 0.5 });
   const doorIn = new THREE.MeshStandardMaterial({ color: 0x8a93a2, metalness: 0.4, roughness: 0.42, envMap: K.env, envMapIntensity: 0.45, side: THREE.DoubleSide });
   const doorGlass = new THREE.MeshStandardMaterial({ color: 0x0c1626, metalness: 0.1, roughness: 0.04, envMap: K.env, envMapIntensity: 0.9, transparent: true, opacity: 0.26, depthWrite: false, side: THREE.DoubleSide });
@@ -964,7 +987,7 @@ export function buildTrain(K) {
       for (let i = 0; i < n; i++) {
         const cx = x0 + 0.12 + span * (i + 0.5) / n;
         if (nose && Math.abs(cx - -0.95) < 0.3) continue; // leave room for the door
-        paneParts.push(patchGeo(sec, cx - 0.13, cx + 0.13, panes[0], panes[1], side, S2, 2, 3));
+        paneParts.push(view(patchGeo(sec, cx - 0.13, cx + 0.13, panes[0], panes[1], side, S2, 2, 3), i + (side > 0 ? 0 : 2) + (kind === 'mid' ? 1 : 0)));
       }
       if (split) liveryParts.push(patchGeo(sec, x0, DOOR.xa - 0.04, low[0], low[1], side, S1, 2, 2), patchGeo(sec, DOOR.xb + 0.04, xEnd - 0.06, low[0], low[1], side, S1, 20, 2));
       else liveryParts.push(patchGeo(sec, x0, xEnd - (nose ? 0.06 : 0), low[0], low[1], side, S1, nose ? 24 : 3, 2));
@@ -998,7 +1021,7 @@ export function buildTrain(K) {
           leaf.add(new THREE.Mesh(patchGeo(sec, -hw, hw, w0, w1, side, S2, 1, 4), doorGlass));
         } else {
           leaf = new THREE.Mesh(patchGeo(sec, -0.1, 0.1, dth[0], dth[1], side, S2, 1, 6), doorMat);
-          leaf.add(new THREE.Mesh(patchGeo(sec, -0.05, 0.05, panes[0], panes[1], side, S3, 1, 3), pane));
+          leaf.add(new THREE.Mesh(view(patchGeo(sec, -0.05, 0.05, panes[0], panes[1], side, S3, 1, 3), 3), pane));
         }
         leaf.position.x = dx + lr * 0.1;
         g.add(leaf);
