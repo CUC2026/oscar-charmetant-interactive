@@ -5,8 +5,8 @@
   "type": "module",
   "scripts": {
     "build": "python3 build.py && cp dist/index.html dist/about.html dist/robots.txt dist/llms.txt dist/sitemap.xml site/",
-    "serve": "python3 serve.py",
-    "landmarks": "node tools/pack-night.mjs"
+    "landmarks": "node tools/pack-night.mjs",
+    "preview": "python3 build.py && python3 -m http.server 5173 -d dist"
   },
   "dependencies": {
     "esbuild": "^0.24.0",

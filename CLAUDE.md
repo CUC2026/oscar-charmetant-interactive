@@ -1,0 +1,56 @@
+# Oscar Charmetant — personal site
+
+A public, night-time 3D train ride built with three.js. Visitors scroll to ride; each stop is something Oscar has done. At the end: a clifftop at sunset, a French-flag hang glider and a flight through his goals, then a black screen with an overview and contact.
+
+Live site: https://oscar-charmetant-interactive.vercel.app (Vercel deploys `main` of this repo automatically on every push).
+
+## Oscar's rules — always follow these
+
+- **Facts:** use only facts Oscar has given or that can be linked. Never invent a number, a client, a title, a date or a quote. If something is missing, ask him.
+- **Every word has a purpose.** Don't add text just because the information exists. No filler, no typical AI phrasing, no cramming.
+- **Public and self-contained.** A stranger who isn't signed in to anything must be able to use all of it: no calls to AI services, no connected apps, no saved data apart from the sound preference (`localStorage` key `oc-sound`), nothing private. Fonts, three.js and the three landmark models are inlined into the page.
+- **Privacy:** never put Oscar's phone number anywhere: not in the site, code, comments, commits or this file. Before every push, search the built files for an Australian mobile number (`grep -En '04[0-9]{2} ?[0-9]{3} ?[0-9]{3}' dist/*.html dist/*.txt`) and make sure nothing matches. His email and Instagram (`@oct_visuals`) are already public on the site.
+- Leave out Joel's words about Oscar. Naming Joel Anich and his award is fine.
+- Strip metadata from any new photo.
+- Oscar has permission from every company whose name or logo appears.
+- No school work before it's marked (collusion).
+- Model credits must stay visible on the site (see CREDITS.md). The Eiffel Tower model was made by a friend of Oscar's and used with permission.
+- Reply to Oscar in plain English, concisely. He likes precise step-by-step instructions when he has to do something himself.
+
+## Look and feel
+
+- Night city, warm lights, a sunset at the cliff. A consistent style matters more than realism: when something looks off, fix that one thing rather than piling on detail.
+- Fonts: the inlined "Heros" family. No generic AI-looking fonts, no cramped layouts.
+- Line colours: Sport `#00933C` (S), Business `#FF6319` (B), Camera `#0039A6` (C).
+- It must be smooth and satisfying to scroll on phones and laptops.
+
+## How the project is laid out
+
+- `src/app.js` — the scene, ride camera, opening, stops, cliff, glider flight, black screen, input. Large; search before editing.
+- `src/models.js` — stop models, the train, people (`buildPerson`), the first station (flags, sign, city clocks, suitcase, forecourt).
+- `src/cliff.js` — the cliff, sea, New York, Paris (Haussmann blocks, Arc de Triomphe), landmarks, glider, flight path and rings.
+- `src/world.js` — the city along the ride. `src/tex.js` — textures drawn in code. `src/audio.js` — sound.
+- `src/page.html` — all text, cards, styles. `src/about.html` — the About page. `src/content.js` — work items. `src/viewer.js` — the Work page and viewer.
+- `build.py` — bundles everything into `dist/index.html` (one file, assets inlined) and copies photos, logos and files into `dist/`.
+- `build_ai.py` — writes the About page, the "Ask AI about me" block, `robots.txt`, `llms.txt` and `sitemap.xml`. `SITE_URL` is at the top.
+- `assets/models/*.glb` — the Eiffel Tower, Statue of Liberty and stadium, packed by `tools/pack-night.mjs`. They must stay **quantized, not meshopt-compressed**: the claude.ai preview blocks WebAssembly, so meshopt models fail to load there.
+- `site/` — the finished files that Vercel serves (`vercel.json` points to it).
+- `assets-src/` — original model packs (Kenney, CC0, plus the landmarks), kept for later.
+- The branch `lowpoly-city` holds an abandoned low-poly experiment. Oscar preferred this night version.
+
+## Build, preview, check, publish
+
+1. `npm install` (first time only), then `npm run preview` and open http://localhost:5173. Check changes in a real browser on laptop and phone sizes.
+2. Checks live in `tests/` and use Playwright (`pip install playwright && playwright install chromium`). The important ones:
+   - `tests/cliff_live.py` (add `phone` for the phone version): boarding, cliff, run, jump, flight and the black screen
+   - `tests/board_live.py`, `tests/ui.py`, `tests/modes2.py`: the ride, the interface, the Work page
+   - `tests/check_csp.py`: loads the site under strict security rules like the claude.ai preview's (no WebAssembly). The landmarks must still load.
+   - `tests/check_overlap.py`, `tests/check_tkb.py`, `tests/check_blk2.py`, `tests/check_dead.py`: nothing overlaps (buttons, text, the trip ticket, the black screen) at many screen sizes
+3. Run the privacy search above.
+4. `npm run build` (copies the build into `site/`), commit, push `main`. Vercel deploys automatically. After a push, check https://oscar-charmetant-interactive.vercel.app/llms.txt loads and the change is live (hard refresh).
+
+## Known gotchas
+
+- After moving things in the 3D scene, check they don't hide behind the intro card or other text, and that nothing overlaps (roads through rails, boats through the train, captions over rings).
+- The trip ticket at the end dodges hints and buttons (`avoidTicket` in app.js). Keep that working when adding new UI.
+- Some minified colour numbers can look like phone digits to a naive search. If the privacy search matches, look at what matched before changing anything.
