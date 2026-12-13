@@ -89,15 +89,6 @@ export function makeTextures() {
     g.fillStyle = '#f2e3c6'; g.font = `500 24px ${FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('Banette', w / 2, h / 2 + 1);
   });
   // the night outside, as seen from inside the train
-  T.nightWin = canvasTex(1024, 128, (g, w, h) => {
-    const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#081226'); gr.addColorStop(0.55, '#0f1d3b'); gr.addColorStop(1, '#1a2a52');
-    g.fillStyle = gr; g.fillRect(0, 0, w, h);
-    const r = rand(77);
-    // a far skyline across the lower half, then lit windows in it
-    g.fillStyle = '#060c1a'; for (let x = 0; x < w;) { const bw = 14 + r() * 40, bh = 20 + r() * 52; g.fillRect(x, h - bh, bw, bh); x += bw + 2 + r() * 10; }
-    for (let i = 0; i < 160; i++) { const x = r() * w, y = 58 + r() * 66, s = 2 + r() * 2.5; g.fillStyle = r() < 0.7 ? 'rgba(255,205,140,.85)' : 'rgba(210,225,255,.75)'; g.fillRect(x, y, s, s * 1.3); }
-    g.fillStyle = 'rgba(255,255,255,.06)'; g.beginPath(); g.moveTo(w * 0.2, 0); g.lineTo(w * 0.32, 0); g.lineTo(w * 0.22, h); g.lineTo(w * 0.1, h); g.fill();
-  });
   // a house front: two lit windows and a door
   T.houseWin = canvasTex(64, 32, (g, w, h) => { g.fillStyle = '#000'; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(255,196,120,.85)'; g.fillRect(8, 9, 12, 10); g.fillRect(44, 9, 12, 10); g.fillStyle = 'rgba(255,170,90,.35)'; g.fillRect(28, 12, 8, 20); });
   // road markings: a dashed centre line, two units a dash

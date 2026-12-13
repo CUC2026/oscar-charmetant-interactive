@@ -884,26 +884,77 @@ const D = Math.PI / 180;
 // The doors span whole steps of the hull's ring, so the lead car's doorway can be a real opening.
 const DOOR_IA = -6, DOOR_IB = 2, DTH0 = DOOR_IA / RING * Math.PI * 2, DTH1 = DOOR_IB / RING * Math.PI * 2;
 export const DOOR = { xa: -1.15, xb: -0.75, top: TRAIN_Y0 + 0.62, floor: TRAIN_Y0 + 0.045 };
-function buildInterior(K, x0, xb1) {
+// Real window openings. Every wall and panel they pass through (shell, black band, inner wall) skips the pixels inside
+// the same rounded rectangles, so you see into the carriage from outside and out to the city from a seat.
+const WIN_Y = [TRAIN_Y0 + 0.437, TRAIN_Y0 + 0.627];
+function cutWindows(mat, wins, seal = 0x0a0c11) { // wins: [left x, right x, side]
+  const list = Array.from({ length: 16 }, (_, i) => wins[i] ? new THREE.Vector3(...wins[i]) : new THREE.Vector3(0, 0, 0)), col = new THREE.Color(seal);
+  mat.onBeforeCompile = (sh) => {
+    sh.uniforms.uWin = { value: list }; sh.uniforms.uSeal = { value: col };
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vCar;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvCar = position;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vCar; uniform vec3 uWin[16]; uniform vec3 uSeal;')
+      .replace('#include <color_fragment>', `#include <color_fragment>
+  float wd = 1.0;
+  if (abs(vCar.z) > 0.3) for (int i = 0; i < 16; i++) {
+    if (uWin[i].z * vCar.z <= 0.0) continue;
+    vec2 hw = vec2((uWin[i].y - uWin[i].x) * 0.5, ${((WIN_Y[1] - WIN_Y[0]) / 2).toFixed(4)}), q = abs(vec2(vCar.x - (uWin[i].x + uWin[i].y) * 0.5, vCar.y - ${((WIN_Y[0] + WIN_Y[1]) / 2).toFixed(4)})) - hw + 0.028;
+    wd = min(wd, length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - 0.028);
+  }
+  if (wd < 0.0) discard;
+  if (wd < 0.009) diffuseColor.rgb = uSeal;`);
+  };
+  mat.customProgramCacheKey = () => 'carwin';
+  return mat;
+}
+// evenly spaced windows between two points, about this wide, with slim pillars between them
+function windowRow(a, b, side, wide = 0.38) { const n = Math.max(1, Math.round((b - a) / wide)), w = (b - a) / n; return Array.from({ length: n }, (_, i) => [a + i * w + 0.014, a + (i + 1) * w - 0.014, side]); }
+// Many plain-coloured pieces as one mesh, so three furnished carriages cost next to nothing to draw.
+function bake(g, shade = false) {
+  const pos = [], col = [], idx = [], gone = [], v = new THREE.Vector3(), n = new THREE.Vector3(); let off = 0;
+  g.updateMatrixWorld(true);
+  const inv = g.matrixWorld.clone().invert(), m = new THREE.Matrix4();
+  g.traverse((o) => {
+    if (!o.isMesh || !o.material.isMeshBasicMaterial || o.material.map || o.material.transparent || o.userData.keep) return;
+    m.multiplyMatrices(inv, o.matrixWorld); const a = o.geometry.attributes, c = o.material.color;
+    for (let i = 0; i < a.position.count; i++) {
+      v.fromBufferAttribute(a.position, i).applyMatrix4(m); pos.push(v.x, v.y, v.z);
+      let k = 1; if (shade) { n.fromBufferAttribute(a.normal, i).transformDirection(m); k = 0.72 + 0.26 * n.y + 0.12 * Math.abs(n.x); }
+      col.push(c.r * k, c.g * k, c.b * k);
+    }
+    const ix = o.geometry.index; if (ix) for (const i of ix.array) idx.push(i + off); else for (let i = 0; i < a.position.count; i++) idx.push(i + off);
+    off += a.position.count; gone.push(o);
+  });
+  gone.forEach((o) => { o.parent.remove(o); o.geometry.dispose(); });
+  const bg = new THREE.BufferGeometry(); bg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); bg.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); bg.setIndex(idx);
+  const all = new THREE.Mesh(bg, new THREE.MeshBasicMaterial({ vertexColors: true })); all.userData.keep = true; g.add(all);
+}
+// Simple riders for the carriages you only see from outside.
+function riders(g, seat, list) {
+  const box = (w, h, d, c, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d).toNonIndexed(), new THREE.MeshBasicMaterial({ color: c })); m.position.set(x, y, z); g.add(m); };
+  for (const [x, side, skin, hair, top] of list) {
+    const z = side * 0.25;
+    box(0.13, 0.17, 0.085, top, x, seat + 0.105, z); box(0.115, 0.05, 0.14, 0x2a3350, x, seat + 0.03, z - side * 0.07);
+    box(0.075, 0.085, 0.075, skin, x, seat + 0.245, z); box(0.085, 0.035, 0.085, hair, x, seat + 0.295, z + side * 0.004); box(0.085, 0.075, 0.025, hair, x, seat + 0.262, z + side * 0.035);
+  }
+}
+
+function buildInterior(K, x0, xb1, wins, lead) {
   const g = new THREE.Group();
   const B = (c) => new THREE.MeshBasicMaterial({ color: c });
   const xa = x0 + 0.03, xb = xb1 - 0.03, Z = 0.345, F = DOOR.floor, C = TRAIN_Y0 + 0.73, Hh = C - F, DA = DOOR.xa, DB = DOOR.xb, DT = DOOR.top;
-  const wall = B(0x9aa4b4), seatM = B(0x2f5fb8), backM = B(0x24489a), steel = B(0xaab3c0), dark = B(0x1b2130);
-  const glassIn = new THREE.MeshBasicMaterial({ map: K.T.nightWin }), lightM = new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 0.97, 0.9).multiplyScalar(1.6) });
+  const wall = B(0x9aa4b4), sideWall = cutWindows(B(0x9aa4b4), wins, 0x2a3242), seatM = B(0x2f5fb8), backM = B(0x24489a), steel = B(0xaab3c0), dark = B(0x1b2130);
+  const lightM = new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 0.97, 0.9).multiplyScalar(1.6) });
   const plane = (w, h, mat, x, y, z, ry = 0, rx = 0) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat); m.position.set(x, y, z); m.rotation.set(rx, ry, 0, 'YXZ'); g.add(m); return m; };
   plane(xb - xa, 2 * Z, B(0x323a4c), (xa + xb) / 2, F, 0, 0, -Math.PI / 2);
-  plane(xb - xa, 0.12, B(0x3e475b), (xa + xb) / 2, F + 0.001, 0, 0, -Math.PI / 2);
+  plane(xb - xa, 0.12, B(0x3e475b), (xa + xb) / 2, F + 0.004, 0, 0, -Math.PI / 2);
   plane(xb - xa, 2 * Z, B(0xb4bdca), (xa + xb) / 2, C, 0, 0, Math.PI / 2);
-  plane(xb - xa, Hh, wall, (xa + xb) / 2, F + Hh / 2, -Z);
-  plane(DA - xa, Hh, wall, (xa + DA) / 2, F + Hh / 2, Z, Math.PI);
-  plane(xb - DB, Hh, wall, (DB + xb) / 2, F + Hh / 2, Z, Math.PI);
-  plane(DB - DA, C - DT, wall, (DA + DB) / 2, (DT + C) / 2, Z, Math.PI);
+  const side = (a, b, z, ry) => { const m = plane(b - a, Hh, sideWall, (a + b) / 2, F + Hh / 2, z, ry); m.updateMatrix(); m.geometry.applyMatrix4(m.matrix); m.position.set(0, 0, 0); m.rotation.set(0, 0, 0); m.userData.keep = true; };
+  side(xa, xb, -Z, 0);
+  if (lead) { side(xa, DA, Z, Math.PI); side(DB, xb, Z, Math.PI); plane(DB - DA, C - DT, wall, (DA + DB) / 2, (DT + C) / 2, Z, Math.PI); } else side(xa, xb, Z, Math.PI);
   plane(2 * Z, Hh, wall, xa, F + Hh / 2, 0, Math.PI / 2);
   plane(2 * Z, Hh, wall, xb, F + Hh / 2, 0, -Math.PI / 2);
   plane(0.28, 0.56, dark, xa + 0.002, F + 0.28, 0, Math.PI / 2);
   plane(0.24, 0.5, dark, xb - 0.002, F + 0.25, 0, -Math.PI / 2);
-  const wy = TRAIN_Y0 + 0.53;
-  for (const [a, b, z, ry] of [[xa + 0.08, xb - 0.08, -Z + 0.002, 0], [xa + 0.08, DA - 0.06, Z - 0.002, Math.PI], [DB + 0.06, xb - 0.08, Z - 0.002, Math.PI]]) if (b - a > 0.1) plane(b - a, 0.2, glassIn, (a + b) / 2, wy, z, ry);
   const SEAT = F + 0.1;
   const bench = (a, b, side) => {
     const len = b - a; if (len < 0.1) return;
@@ -911,15 +962,22 @@ function buildInterior(K, x0, xb1) {
     const k = new THREE.Mesh(new THREE.BoxGeometry(len, 0.19, 0.03), backM); k.position.set((a + b) / 2, SEAT + 0.1, side * (Z - 0.017)); g.add(k);
     const base = new THREE.Mesh(new THREE.BoxGeometry(len, SEAT - 0.04 - F, 0.1), dark); base.position.set((a + b) / 2, F + (SEAT - 0.04 - F) / 2, side * (Z - 0.06)); g.add(base);
   };
-  bench(xa + 0.05, xb - 0.05, -1); bench(xa + 0.05, DA - 0.08, 1); bench(DB + 0.08, xb - 0.05, 1);
-  for (const [x, z] of [[DA - 0.04, 0.25], [DB + 0.04, 0.25], [-0.2, 0], [0.3, 0]]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, Hh, 8), steel); p.position.set(x, F + Hh / 2, z); g.add(p); }
+  if (lead) { bench(xa + 0.05, xb - 0.05, -1); bench(xa + 0.05, DA - 0.08, 1); bench(DB + 0.08, xb - 0.05, 1); }
+  else for (const sd of [1, -1]) { bench(xa + 0.05, -1.0, sd); bench(-0.5, 0.5, sd); bench(1.0, xb - 0.05, sd); }
+  for (const [x, z] of lead ? [[DA - 0.04, 0.25], [DB + 0.04, 0.25], [-0.2, 0], [0.3, 0]] : [[-0.48, 0], [0.48, 0]]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, Hh, 8), steel); p.position.set(x, F + Hh / 2, z); g.add(p); }
   const rail = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.009, xb - xa, 8), steel); rail.rotation.z = Math.PI / 2; rail.position.set((xa + xb) / 2, C - 0.08, 0); g.add(rail);
   for (const z of [0.16, -0.16]) plane(xb - xa - 0.1, 0.045, lightM, (xa + xb) / 2, C - 0.002, z, 0, Math.PI / 2);
+  if (!lead) {
+    const R2 = [[-1.2, 1, 0xd9a27c, 0x5b3a22, 0x7b3344], [-0.32, -1, 0x8a5a3c, 0x17110e, 0x3d7a5a], [0.02, 1, 0xcf9a76, 0xb98b4a, 0x5a4f90], [0.3, 1, 0xb98460, 0x2a1c16, 0xc98a2e], [0.22, -1, 0xe0b08c, 0x3a2418, 0x34507c], [1.18, -1, 0xc58d68, 0x22160f, 0xa8483a]];
+    const pg = new THREE.Group(); riders(pg, SEAT, R2.filter((q) => q[0] > xa + 0.1 && q[0] < xb - 0.1)); bake(pg, true); g.add(pg);
+    bake(g); return g;
+  }
   const jamb = B(0x8c95a5), jy0 = TRAIN_Y0 + 0.07;
   plane(0.05, DT - jy0, jamb, DA, (DT + jy0) / 2, Z + 0.022, Math.PI / 2);
   plane(0.05, DT - jy0, jamb, DB, (DT + jy0) / 2, Z + 0.022, -Math.PI / 2);
   plane(DB - DA, 0.05, jamb, (DA + DB) / 2, DT, Z + 0.022, 0, Math.PI / 2);
   const sill = new THREE.Mesh(new THREE.BoxGeometry(DB - DA, 0.012, 0.05), B(0xfccc0a)); sill.position.set((DA + DB) / 2, TRAIN_Y0 + 0.064, Z + 0.022); g.add(sill);
+  bake(g);
   const lamp = new THREE.PointLight(0xfff2dd, 1.4, 2.4, 1.4); lamp.position.set(-0.4, C - 0.06, 0); g.add(lamp);
   const people = buildPassengers(F, SEAT);
   g.add(people.group);
@@ -928,35 +986,12 @@ function buildInterior(K, x0, xb1) {
 }
 export const SEAT_TOP = DOOR.floor + 0.1;
 
-// What you see through the lit windows: ceiling light, rows of blue seats and a few passengers. Four views side by side.
-function carriageTex() {
-  return canvasTex(1024, 224, (c, w, h) => {
-    const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#fff6e2'); g.addColorStop(0.22, '#f3dcb4'); g.addColorStop(0.75, '#c79f6e'); g.addColorStop(1, '#8d6a48');
-    c.fillStyle = g; c.fillRect(0, 0, w, h);
-    const q = w / 4;
-    for (let k = 0; k < 4; k++) {
-      c.save(); c.beginPath(); c.rect(k * q, 0, q, h); c.clip(); c.translate(k * q, 0);
-      c.fillStyle = '#ffffff'; c.fillRect(0, 14, q, 13);
-      c.fillStyle = 'rgba(90,66,46,.55)'; c.fillRect(0, 52, q, 5); // the rail the straps hang from
-      for (let x = 24 + k * 9; x < q; x += 58) { c.fillRect(x, 56, 3, 20); c.lineWidth = 4; c.strokeStyle = 'rgba(90,66,46,.55)'; c.beginPath(); c.arc(x + 1.5, 84, 8, 0, 7); c.stroke(); }
-      const person = (x, skin, hair, top, s = 1) => { c.fillStyle = top; c.beginPath(); c.ellipse(x, h + 10, 40 * s, 74 * s, 0, Math.PI, 0); c.fill(); c.fillStyle = skin; c.beginPath(); c.arc(x, h - 82 * s, 20 * s, 0, 7); c.fill(); c.fillStyle = hair; c.beginPath(); c.arc(x, h - 87 * s, 21 * s, Math.PI * 0.95, Math.PI * 2.05); c.fill(); };
-      if (k === 0) person(88, '#b98460', '#2a1c16', '#34507c');
-      if (k === 1) { person(70, '#d9a27c', '#5b3a22', '#7b3344', 0.95); person(178, '#8a5a3c', '#17110e', '#3d5a4a', 1.04); }
-      if (k === 2) person(186, '#cf9a76', '#b98b4a', '#4a4468');
-      c.fillStyle = '#23407e'; for (const x of [4, 92, 180]) { c.beginPath(); c.roundRect(x, h - 48, 72, 80, 14); c.fill(); }
-      c.fillStyle = 'rgba(255,255,255,.16)'; for (const x of [4, 92, 180]) c.fillRect(x + 12, h - 44, 48, 4);
-      c.restore();
-    }
-  });
-}
-
 export function buildTrain(K) {
   const Y0 = TRAIN_Y0, W = TRAIN_W, H = TRAIN_H;
   const body = new THREE.MeshStandardMaterial({ color: 0xc3cad6, metalness: 0.5, roughness: 0.4, envMap: K.env, envMapIntensity: 0.42 });
   const glass = new THREE.MeshStandardMaterial({ color: 0x07090e, metalness: 0.6, roughness: 0.08, envMap: K.env, envMapIntensity: 1.0 });
   const livery = new THREE.MeshStandardMaterial({ color: 0xf5f5f5, emissive: 0xf5f5f5, emissiveIntensity: 0.8, roughness: 0.4 });
-  const pane = new THREE.MeshBasicMaterial({ map: carriageTex(), color: new THREE.Color(1, 0.84, 0.6).multiplyScalar(1.25) });
-  const view = (g, k) => { const u = g.attributes.uv; for (let i = 0; i < u.count; i++) u.setX(i, (k % 4 + 0.02 + u.getX(i) * 0.96) / 4); return g; }; // which of the four carriage views a window shows
+  const pane = new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 0.8, 0.52), transparent: true, opacity: 0.2, blending: THREE.AdditiveBlending, depthWrite: false }); // the warm glow on the glass, seen from outside only
   const doorMat = new THREE.MeshStandardMaterial({ color: 0xaeb6c3, metalness: 0.55, roughness: 0.3, envMap: K.env, envMapIntensity: 0.5 });
   const doorIn = new THREE.MeshStandardMaterial({ color: 0x8a93a2, metalness: 0.4, roughness: 0.42, envMap: K.env, envMapIntensity: 0.45, side: THREE.DoubleSide });
   const doorGlass = new THREE.MeshStandardMaterial({ color: 0x0c1626, metalness: 0.1, roughness: 0.04, envMap: K.env, envMapIntensity: 0.9, transparent: true, opacity: 0.26, depthWrite: false, side: THREE.DoubleSide });
@@ -976,19 +1011,23 @@ export function buildTrain(K) {
     const nose = kind !== 'mid';
     const x0 = nose ? -1.725 : -1.45, xb1 = nose ? 1.725 - NOSE_L : 1.45, xEnd = nose ? 1.725 : 1.45;
     const { g: hg, sec } = hullGeo(x0, xb1, nose, kind === 'lead' ? { xa: DOOR.xa, xb: DOOR.xb, ia: DOOR_IA, ib: DOOR_IB } : null);
-    if (kind === 'lead') { interior = buildInterior(K, x0, xb1); g.add(interior); }
-    const shell = new THREE.Mesh(hg, body); shell.castShadow = true; g.add(shell);
+    const doorX = kind === 'mid' ? [-0.75, 0.75] : [-0.95];
+    // the lead car has its door on the platform side only; its far side is one long row of windows
+    const wins = [];
+    for (const side of [1, -1]) {
+      const stops = side < 0 && kind === 'lead' ? [] : doorX; let a = x0 + 0.14;
+      for (const dx of stops) { if (dx - 0.26 - a > 0.2) wins.push(...windowRow(a, dx - 0.26, side)); if (kind !== 'lead') wins.push([dx - 0.172, dx - 0.028, side], [dx + 0.028, dx + 0.172, side]); a = dx + 0.26; }
+      wins.push(...windowRow(a, (nose ? xb1 - 0.07 : -x0 - 0.14), side));
+    }
+    const inside = buildInterior(K, x0, xb1, wins, kind === 'lead'); g.add(inside); if (kind === 'lead') interior = inside;
+    const shellMat = cutWindows(body.clone(), wins), bandMat = cutWindows(glass.clone(), wins), frameMat = cutWindows(dark.clone(), wins);
+    const shell = new THREE.Mesh(hg, shellMat); shell.castShadow = true; g.add(shell);
     const glassParts = [], paneParts = [], liveryParts = [], frameParts = [];
     for (const side of [1, -1]) {
       const split = kind === 'lead' && side > 0; // keep the doorway clear on the platform side of the lead car
       if (split) { glassParts.push(patchGeo(sec, x0 + 0.12, DOOR.xa - 0.04, band[0], band[1], side, S1, 2, 4), patchGeo(sec, DOOR.xb + 0.04, xb1 - 0.05, band[0], band[1], side, S1, 3, 4)); }
       else glassParts.push(patchGeo(sec, x0 + 0.12, xb1 - 0.05, band[0], band[1], side, S1, 4, 4));
-      const n = nose ? 4 : 6, span = xb1 - 0.05 - (x0 + 0.12);
-      for (let i = 0; i < n; i++) {
-        const cx = x0 + 0.12 + span * (i + 0.5) / n;
-        if (nose && Math.abs(cx - -0.95) < 0.3) continue; // leave room for the door
-        paneParts.push(view(patchGeo(sec, cx - 0.13, cx + 0.13, panes[0], panes[1], side, S2, 2, 3), i + (side > 0 ? 0 : 2) + (kind === 'mid' ? 1 : 0)));
-      }
+      for (const [wa, wb, ws] of wins) if (ws === side) paneParts.push(patchGeo(sec, wa, wb, thAt(WIN_Y[0] - Y0 - H / 2), thAt(WIN_Y[1] - Y0 - H / 2), side, S1, 1, 3));
       if (split) liveryParts.push(patchGeo(sec, x0, DOOR.xa - 0.04, low[0], low[1], side, S1, 2, 2), patchGeo(sec, DOOR.xb + 0.04, xEnd - 0.06, low[0], low[1], side, S1, 20, 2));
       else liveryParts.push(patchGeo(sec, x0, xEnd - (nose ? 0.06 : 0), low[0], low[1], side, S1, nose ? 24 : 3, 2));
       liveryParts.push(patchGeo(sec, x0, xb1, hi[0], hi[1], side, S1, 3, 1));
@@ -999,14 +1038,14 @@ export function buildTrain(K) {
       const lampGeo = merge([patchGeo(sec, xb1 + NOSE_L * 0.56, xb1 + NOSE_L * 0.86, -30 * D, -8 * D, 1, S2, 6, 4), patchGeo(sec, xb1 + NOSE_L * 0.56, xb1 + NOSE_L * 0.86, -30 * D, -8 * D, -1, S2, 6, 4)]);
       g.add(new THREE.Mesh(lampGeo, lamps));
     }
-    g.add(new THREE.Mesh(merge(glassParts), glass));
+    g.add(new THREE.Mesh(merge(glassParts), bandMat));
     if (paneParts.length) g.add(new THREE.Mesh(merge(paneParts), pane));
     g.add(new THREE.Mesh(merge(liveryParts), livery));
     // doors (the lead car's right-hand door is the one Oscar walks through)
-    const doorX = kind === 'mid' ? [-0.75, 0.75] : [-0.95];
     const doors = [];
     const dth = [DTH0, DTH1], e = 0.035;
     for (const dx of doorX) for (const side of [1, -1]) {
+      if (kind === 'lead' && side < 0) continue;
       if (kind === 'lead' && side > 0) { // a frame around the real opening
         frameParts.push(patchGeo(sec, dx - 0.23, dx - 0.2, dth[0] - e, dth[1] + e, side, SF, 1, 6), patchGeo(sec, dx + 0.2, dx + 0.23, dth[0] - e, dth[1] + e, side, SF, 1, 6),
           patchGeo(sec, dx - 0.23, dx + 0.23, dth[1], dth[1] + e, side, SF, 1, 1), patchGeo(sec, dx - 0.23, dx + 0.23, dth[0] - e, dth[0], side, SF, 1, 1));
@@ -1020,8 +1059,9 @@ export function buildTrain(K) {
             patchGeo(sec, -hw, hw, dth[0], w0, side, S2, 1, 3), patchGeo(sec, -hw, hw, w1, dth[1], side, S2, 1, 2)]), doorIn);
           leaf.add(new THREE.Mesh(patchGeo(sec, -hw, hw, w0, w1, side, S2, 1, 4), doorGlass));
         } else {
-          leaf = new THREE.Mesh(patchGeo(sec, -0.1, 0.1, dth[0], dth[1], side, S2, 1, 6), doorMat);
-          leaf.add(new THREE.Mesh(view(patchGeo(sec, -0.05, 0.05, panes[0], panes[1], side, S3, 1, 3), 3), pane));
+          const w0 = thAt(0.03), w1 = thAt(0.232), hw = 0.07; // the glass lines up with the openings in the shell
+          leaf = new THREE.Mesh(merge([patchGeo(sec, -0.1, -hw, dth[0], dth[1], side, S2, 1, 6), patchGeo(sec, hw, 0.1, dth[0], dth[1], side, S2, 1, 6),
+            patchGeo(sec, -hw, hw, dth[0], w0, side, S2, 1, 4), patchGeo(sec, -hw, hw, w1, dth[1], side, S2, 1, 2)]), doorMat);
         }
         leaf.position.x = dx + lr * 0.1;
         g.add(leaf);
@@ -1029,14 +1069,14 @@ export function buildTrain(K) {
       }
       doors.push({ pair, side });
     }
-    g.add(new THREE.Mesh(merge(frameParts), dark));
+    g.add(new THREE.Mesh(merge(frameParts), frameMat));
     for (const bxp of [x0 + 0.62, xb1 - (nose ? 0.1 : 0.62)]) {
       const frame = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.08, 0.5), dark); frame.position.set(bxp, Y0 - 0.03, 0); g.add(frame);
       for (const wx of [-0.22, 0.22]) for (const wz of [0.27, -0.27]) {
         const w = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.04, 14), dark); w.rotation.x = Math.PI / 2; w.position.set(bxp + wx, Y0 - 0.06, wz); g.add(w);
       }
     }
-    const skirt = new THREE.Mesh(new THREE.BoxGeometry(xb1 - x0 - 0.2, 0.07, W - 0.12), dark); skirt.position.set((x0 + xb1) / 2, Y0 + 0.01, 0); g.add(skirt);
+    const skirt = new THREE.Mesh(new THREE.BoxGeometry(xb1 - x0 - 0.2, 0.07, W - 0.12), dark); skirt.position.set((x0 + xb1) / 2, Y0 - 0.004, 0); g.add(skirt);
     for (const ax of [x0 + (xb1 - x0) * 0.3, x0 + (xb1 - x0) * 0.72]) { const ac = new THREE.Mesh(new RoundedBoxGeometry(0.5, 0.07, 0.4, 2, 0.02), dark); ac.position.set(ax, Y0 + H + 0.02, 0); g.add(ac); }
     const glow = new THREE.Mesh(new THREE.PlaneGeometry(xEnd - x0 + 0.9, 1.6), glowMat); glow.rotation.x = -Math.PI / 2; glow.position.set((x0 + xEnd) / 2, 0.095, 0); glow.renderOrder = 3; g.add(glow);
     if (kind === 'lead') for (const side of [1, -1]) g.add(new THREE.Mesh(patchGeo(sec, -0.25, 0.5, thAt(-0.15), thAt(-0.035), side, S2, 2, 2), signMat));
@@ -1048,13 +1088,6 @@ export function buildTrain(K) {
   const bellows = [];
   for (let i = 0; i < 2; i++) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.6, 0.6), dark); K.scene.add(b); bellows.push(b); }
   cars.forEach(c => K.scene.add(c.outer));
-  // a figure in the window once Oscar is aboard
-  const silTex = canvasTex(64, 64, (g2, w) => { g2.fillStyle = '#0a0d14'; g2.beginPath(); g2.arc(w / 2, 22, 13, 0, Math.PI * 2); g2.fill(); g2.beginPath(); g2.ellipse(w / 2, 64, 26, 24, 0, Math.PI, 0); g2.fill(); });
-  const sil = new THREE.Group(); sil.visible = false; cars[0].g.add(sil);
-  for (const side of [1, -1]) {
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(0.15, 0.15), new THREE.MeshBasicMaterial({ map: silTex, transparent: true }));
-    m.position.set(-0.274, Y0 + 0.525, side * (W / 2 * S3 + 0.004)); if (side < 0) m.rotation.y = Math.PI; sil.add(m);
-  }
   const cone = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 4.4), new THREE.MeshBasicMaterial({ map: K.T.cone, color: 0xfff1d0, transparent: true, opacity: 0.2, blending: THREE.AdditiveBlending, depthWrite: false }));
   cone.rotation.x = -Math.PI / 2; cone.rotation.z = -Math.PI / 2; cone.position.set(1.725 + 2.2, 0.1, 0); cone.renderOrder = 3; cars[0].g.add(cone);
   const lamp = new THREE.PointLight(0xfff0d0, 3, 7, 1.6); lamp.position.set(2.4, 0.5, 0); cars[0].g.add(lamp);
@@ -1062,7 +1095,7 @@ export function buildTrain(K) {
   const nosePos = new THREE.Vector3();
   let honk = -9;
   return {
-    cars, hits, sign, livery, glowMat, head, pane, sil, cone, lamp, interior,
+    cars, hits, sign, livery, glowMat, head, pane, cone, lamp, interior,
     place(s, at) {
       for (let i = 0; i < 3; i++) { const p = at(s + offsets[i]); cars[i].outer.position.set(p.x, 0, -p.y); cars[i].outer.rotation.y = Math.atan2(p.ty, p.tx); }
       for (let i = 0; i < 2; i++) { const p = at(s + gaps[i]); bellows[i].position.set(p.x, Y0 + 0.4, -p.y); bellows[i].rotation.y = Math.atan2(p.ty, p.tx); }
@@ -1079,7 +1112,6 @@ export function buildTrain(K) {
       head.color.setRGB(1, 0.98, 0.92).multiplyScalar((0.3 + 1.7 * lights) * flashing);
       cone.material.opacity = (0.05 + 0.2 * lights) * Math.min(flashing, 1.6);
       lamp.intensity = 3.2 * lights * flashing;
-      pane.color.setRGB(1, 0.84, 0.6).multiplyScalar(0.3 + 0.95 * lights);
       glowMat.opacity = (0.2 + 0.55 * f) * lights;
       livery.emissiveIntensity = 0.5 + 0.9 * lights + 0.6 * f;
     },

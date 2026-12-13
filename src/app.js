@@ -404,9 +404,6 @@ function main() {
     m.group.scale.setScalar(size);
     m.ms = size;
     scene.add(m.group);
-    const hint = new THREE.Mesh(new THREE.RingGeometry(0.95, 1.02, 56), new THREE.MeshBasicMaterial({ color: new THREE.Color(t.color).multiplyScalar(1.5), transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
-    hint.rotation.x = -Math.PI / 2; scene.add(hint);
-    m.hint = hint;
     m.hits.forEach(h => { h.userData.owner = { click: (tt) => m.click(tt) }; });
     return m;
   });
@@ -420,10 +417,6 @@ function main() {
       m.group.position.set(p.x + nx * 2.9 * farSide[i], 0, -(p.y + ny * 2.9 * farSide[i]));
       m.group.rotation.y = Math.atan2(-cx, -cz);
       m.group.updateMatrixWorld(true);
-      // the ring sits under the middle of what you can click, whatever the model
-      const hb = new THREE.Box3(); (m.hits || []).forEach(h => hb.expandByObject(h));
-      const c = hb.isEmpty() ? m.group.localToWorld(new THREE.Vector3(0, 0, 1.3)) : hb.getCenter(new THREE.Vector3());
-      m.hint.position.set(c.x, 0.06, c.z); // just above any ground pieces in the model
     });
   }
 
@@ -577,7 +570,7 @@ void main(){
   const landmarks = Promise.all([['eiffel', 'useEiffel'], ['statue', 'useStatue'], ['stadium', 'useStadium']].map(([name, use]) =>
     new GLTFLoader().loadAsync(MODEL_URLS[name]).then((g) => { cliff[use](g.scene); if (started) warm(cliff.group); }).catch((e) => console.warn('model', name, e))));
   const wind = reduce ? null : makeWind(scene);
-  // arrows of light on the track, running on toward the next stop, and the ring that spreads from a station on arrival
+  // arrows of light on the track, running on toward the next stop
   const AN = 12, arrows = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.62, 0.62).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: arrowTex(), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }), AN);
   arrows.frustumCulled = false; arrows.renderOrder = 4; arrows.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   for (let i = 0; i < AN; i++) arrows.setColorAt(i, new THREE.Color(0));
@@ -593,8 +586,6 @@ void main(){
     }
     arrows.instanceMatrix.needsUpdate = true; arrows.instanceColor.needsUpdate = true;
   }
-  const wave = new THREE.Mesh(new THREE.RingGeometry(0.86, 1, 72).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
-  wave.renderOrder = 3; wave.userData.t = -9; scene.add(wave);
   const streaks = reduce ? null : makeStreaks(scene, T.streak);
   const trails = reduce ? null : makeTrails(scene);
 
@@ -968,7 +959,7 @@ void main(){
       // (measured at full size: models grow in as the train arrives, so they may be tiny right now)
       const md = stops[B.si], s0 = md.group.scale.x; md.group.scale.setScalar(md.ms); md.group.updateMatrixWorld(true);
       // one rectangle per solid part (not the click boxes, which are loose, nor glow pools on the ground)
-      const parts = []; md.group.traverse((o) => { if (o.isMesh && o.visible && !(md.hits || []).includes(o) && o !== md.hint && !(o.material.transparent && o.material.blending === THREE.AdditiveBlending)) parts.push(o); });
+      const parts = []; md.group.traverse((o) => { if (o.isMesh && o.visible && !(md.hits || []).includes(o) && !(o.material.transparent && o.material.blending === THREE.AdditiveBlending)) parts.push(o); });
       const mRects = (parts.length ? parts : [md.group]).map((o) => { box.setFromObject(o); pts.length = 0; for (const x of [box.min.x, box.max.x]) for (const y of [box.min.y, box.max.y]) for (const z of [box.min.z, box.max.z]) pts.push(new THREE.Vector3(x, y, z)); return rect(pts); });
       md.group.scale.setScalar(s0); md.group.updateMatrixWorld(true);
       pts.length = 0;
@@ -1180,6 +1171,7 @@ void main(){
     const topY = !wide && root.classList.contains('cl-black') && askEnd && askEnd.offsetHeight ? askEnd.getBoundingClientRect().top : cardR.top; // above the Ask AI card on the black screen
     const x = wide ? Math.round((cardR.right + W) / 2) : null, b = wide ? null : Math.round(H - topY + 14);
     for (const el of [actBox, nudge, runbar]) { el.style.left = x === null ? '' : x + 'px'; el.style.bottom = b === null ? '' : b + 'px'; }
+    if (!/^(side|tap|hold)$/.test(nudge.dataset.kind || '')) nudge.style.left = nudge.style.bottom = ''; // along the ride the button keeps its own place
     if (b !== null) runbar.style.bottom = (b + (nudge.offsetHeight || 46) + 30) + 'px'; // on phones the bar (and its Edge label) sits above the hint, not on it
     toastEl.style.left = x === null ? '' : x + 'px';
     // wide screens, black screen: centre "The line so far" in the space right of the cards, buttons under it
@@ -1444,13 +1436,12 @@ void main(){
   const tkList = ticket.querySelector('.tk-s');
   const tkSlots = barST.slice(1).map((s) => { const li = document.createElement('li'); li.style.setProperty('--c', s.color); li.appendChild(document.createElement('i')); tkList.appendChild(li); return li; });
   const stamped = new Set();
-  // Arriving somewhere for the first time: a ring of light runs out from the station in its colour. At the lookout, fireworks.
+  // Arriving somewhere for the first time: sparks in the station's colour. At the lookout, fireworks.
   function arrive(k) {
     if (reduce || still) return;
     const c = barST[k].color;
     if (k === LOOK_I) { fireworks(7); return; }
     const p = markers[k].g.position;
-    wave.position.set(p.x, 0.16, p.z); wave.material.color.set(c).multiplyScalar(1.6); wave.userData.t = performance.now() / 1000;
     for (let i = 0; i < 26; i++) { const a = i / 26 * Math.PI * 2; fx.emit({ at: tmp.set(p.x + Math.cos(a) * 1.1, 0.2, p.z + Math.sin(a) * 1.1), count: 3, colors: [c, '#ffffff'], speed: 2.3, dir: [Math.cos(a) * 0.45, 1, Math.sin(a) * 0.45], spread: 0.22, life: 1.5, size: 0.085, gravity: -2.2, drag: 0.94, bright: 2 }); }
   }
   const FIRE = [['#0055a4', '#ffffff', '#ef4135'], ['#00933c', '#d8ffe6'], ['#ff6319', '#ffe0b0'], ['#5c8dff', '#ffffff'], ['#ffd45c', '#fff3c4']];
@@ -1621,13 +1612,13 @@ void main(){
     train.place(st.s, R.at);
     train.setDoors(board.phase === 'done' ? 0 : board.doors);
     train.update(t, dt, dS, f, lights, beat());
+    train.pane.opacity = lerp(0.015, 0.15, smooth(clamp((st.ub - 0.8) / 0.2, 0, 1))) * lights; // clear glass up close, a warm glow from afar
     world.update(t, still ? 0 : dt);
     if (plat.update) plat.update(still ? 0 : t); // flags and clocks at the first stop
     trainSound(f, dS, st.s, !paused);
     // the horn, as the train pulls out of a station it has been standing at
     if (Math.abs(dS) < 0.4) { dwellT += dt; if (dwellT > 1) hornArmed = true; }
     else { dwellT = 0; if (hornArmed && Math.abs(dS) > 1.2 && t - hornT > 6) { hornSound(st.s < ST[1].s - TRAIN_BACK - 5); hornT = t; hornArmed = false; } }
-    train.sil.visible = st.ub > 0.95;
     if (cliff.group.visible) { cliff.update(t, dt, CL.mode === 'walk' ? smooth(clamp((CL.c - 0.75) / 0.25, 0, 1)) * cw : 0, cam.position); if (waterfallTex) waterfallTex.offset.y = -t * 0.9; placeGlider(t); }
     if (wind) wind.update(cam, CL.v, dt, CL.mode === 'fly' ? smooth(clamp((CL.d - cliff.runLen) / 15, 0, 1)) : CL.mode === 'fade' ? 1 - clamp((t - CL.fadeT) / 1.3, 0, 1) : 0, CL.rate || 0, CL.dive || 0);
     { const bo = 1 - smooth(clamp((st.ub - 0.7) / 0.08, 0, 1)); boardGroup.visible = bo > 0.005; boardBack.material.opacity = bo; boardFace.material.opacity = bo; hangers.forEach(h => { h.visible = bo > 0.3; }); }
@@ -1652,9 +1643,8 @@ void main(){
       }
     }
 
-    // the way on, and the arrival ring
+    // the way on
     placeArrows(st.s, t, smooth(clamp((st.ub - 0.9) / 0.1, 0, 1)) * (1 - st.cl) * (1 - 0.75 * f) * lights, (ST[Math.min(seg + 1, HERE)] || ST[HERE]).color);
-    { const wv = (t - wave.userData.t) / 1.5; wave.visible = wv >= 0 && wv < 1; if (wave.visible) { const o = 1 - Math.pow(1 - wv, 3); wave.scale.setScalar(1.2 + o * 9); wave.material.opacity = (1 - wv) * 0.8; } }
     fireTick(t);
     bloom.strength = lerp(0.26, 0.55, smooth(clamp((st.ub - 0.75) / 0.25, 0, 1))); // softer glow while the view is right beside the train
 
@@ -1662,7 +1652,7 @@ void main(){
     const show = 1 - e;
     for (let i = 0; i < ST.length; i++) {
       const m = markers[i], s = ST[i].s;
-      if (ST[i].plan) { m.g.visible = false; m.glow.visible = false; if (stops[i]) { stops[i].group.visible = false; stops[i].hint.visible = false; } continue; }
+      if (ST[i].plan) { m.g.visible = false; m.glow.visible = false; if (stops[i]) { stops[i].group.visible = false; } continue; }
       const born = smooth(clamp((drawn - s + 0.6) / 1.2, 0, 1));
       m.g.scale.setScalar(Math.max(0.001, born)); m.g.visible = born > 0.01;
       const at = ST[i].plan ? near(st.c - (s - CAM_BACK), 3) * e : near(st.s - (s - TRAIN_BACK), 3) * (i === 0 ? 1 : e);
@@ -1674,8 +1664,6 @@ void main(){
       if (md) {
         md.group.scale.setScalar(md.ms * Math.max(0.001, born)); md.group.visible = born > 0.01;
         md.update(t, dt, at, show);
-        const ph = (t * 0.9) % 1;
-        md.hint.scale.setScalar(1 + ph * 0.7); md.hint.material.opacity = reduce ? 0.35 * at : 0.55 * at * (1 - ph);
       }
     }
     for (const B of boards) B.b.update(t);
