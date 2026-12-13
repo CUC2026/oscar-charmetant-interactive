@@ -25,6 +25,6 @@ with sync_playwright() as p:
         pg.click(".depart .chip[data-open='resume']"); pg.wait_for_timeout(300)
         print("  viewer in flat mode:", pg.evaluate("document.querySelector('#viewer').open"))
         pg.screenshot(path=f"shots/{name}_viewer.png"); pg.keyboard.press("Escape")
-        pg.evaluate("location.hash = '#work-ib'"); pg.wait_for_timeout(400)
-        print("  work page in flat mode:", pg.evaluate("document.documentElement.classList.contains('in-work')"), "at IB:", round(pg.evaluate("document.querySelector('#work-ib').getBoundingClientRect().top")))
+        pg.evaluate("location.hash = '#work-photos'"); pg.wait_for_timeout(400)
+        print("  work page in flat mode:", pg.evaluate("document.documentElement.classList.contains('in-work')"), "at Photos:", round(pg.evaluate("document.querySelector('#work-photos').getBoundingClientRect().top")))
     b.close()

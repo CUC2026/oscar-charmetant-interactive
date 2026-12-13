@@ -547,6 +547,12 @@ html.locked,html.locked body{overflow:hidden;overscroll-behavior:none}
 /*__PAGES_CSS__*/
 .w-rows{list-style:none;margin:0;padding:0;background:#000;border-radius:0 0 4px 4px}
 .w-row{display:grid;grid-template-columns:72px minmax(0,1fr) 150px 140px;align-items:center;gap:16px;width:100%;min-height:64px;padding:12px 18px;font:inherit;color:#fff;text-align:left;text-decoration:none;background:transparent;border:0;border-top:1px solid rgba(255,255,255,.14);cursor:pointer}
+.w-grid{list-style:none;margin:0;padding:0 18px 18px;background:#000;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.w-grid button{display:block;width:100%;padding:0;border:0;background:#111a2e;cursor:pointer;overflow:hidden}
+.w-grid img{display:block;width:100%;height:auto;aspect-ratio:3/2;object-fit:cover;transition:transform .4s ease}
+@media (hover:hover){.w-grid button:hover img{transform:scale(1.04)}}
+@media (prefers-reduced-motion:reduce){.w-grid img{transition:none}}
+@media (max-width:760px){.w-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:0 16px 16px}}
 .w-row.quiet{cursor:default}
 button.w-row:hover,a.w-row:hover{background:#111a2e}
 .w-b{display:flex;gap:4px}
@@ -590,7 +596,7 @@ button.w-row:hover,a.w-row:hover{background:#111a2e}
 </style>
 <section class="work" id="work" hidden aria-labelledby="work-title">
   <header class="w-bar"><a class="w-back" href="#ride"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 4.5L7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="wide">Back to the ride</span><span class="slim">The ride</span></a><nav aria-label="Site"><a href="#work" aria-current="page">Work</a><a href="about.html">About</a><a href="#work-contact">Contact</a><a class="wide" href="https://www.instagram.com/oct_visuals/" target="_blank" rel="noopener">@oct_visuals</a></nav></header>
-  <div class="w-head"><h1 id="work-title" tabindex="-1">Work</h1><p class="w-lede">The files behind the stops: coursework, case studies, photos and things I build.</p></div>
+  <div class="w-head"><h1 id="work-title" tabindex="-1">Work</h1><p class="w-lede">My photos, my resume and things I build.</p></div>
   <div id="w-boards"></div>
   <section class="w-group" id="work-contact" aria-labelledby="work-contact-h"><h2 id="work-contact-h">Contact</h2><div class="w-body"><p>Photos or video to shoot, a business project, or a role to fill? Tell me about it.</p><p class="w-mail"><a href="mailto:oscarcharmetant@gmail.com">oscarcharmetant@gmail.com</a></p><p><a href="https://www.instagram.com/oct_visuals/" target="_blank" rel="noopener">@oct_visuals</a> on Instagram</p></div></section><!--__ASKAI_WORK__-->
 </section>

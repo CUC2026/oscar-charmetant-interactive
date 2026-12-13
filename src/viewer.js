@@ -48,7 +48,7 @@ function coverPages(it) {
   return `<figure class="v-page ${it.format}"><div class="pg cover"><p class="pg-sub">${esc(it.subject || '')}</p><p class="pg-title">${esc(it.title)}</p>${it.detail ? `<p class="pg-q">${esc(it.detail)}</p>` : ''}<p class="pg-by">Oscar Charmetant<br>${esc(it.when || '')}</p></div></figure>`;
 }
 
-export function openViewer(id, from) {
+export function openViewer(id, from, at = 0) {
   const it = byId(id);
   if (!it) return;
   if (it.kind === 'link') { window.open?.(it.href, '_blank', 'noopener'); return; }
@@ -78,6 +78,7 @@ export function openViewer(id, from) {
   dlg.querySelector('.v-prev').hidden = dlg.querySelector('.v-next').hidden = !many;
   document.documentElement.classList.add('has-modal');
   dlg.showModal();
+  if (at && strip.children[at]) strip.scrollLeft = strip.children[at].offsetLeft - strip.offsetLeft - 20;
 }
 
 // ---------- buttons on the stop signs ----------
@@ -95,7 +96,7 @@ export function wireStops(colorOf) {
   document.addEventListener('click', (e) => {
     const b = e.target.closest && e.target.closest('[data-open]');
     if (!b) return;
-    e.preventDefault(); openViewer(b.dataset.open, b);
+    e.preventDefault(); openViewer(b.dataset.open, b, +b.dataset.at || 0);
   });
   document.addEventListener('keydown', (e) => {
     if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('[role="button"][data-open]')) { e.preventDefault(); openViewer(e.target.dataset.open, e.target); }
@@ -107,7 +108,10 @@ export function renderWork() {
   const box = document.getElementById('w-boards');
   if (!box) return;
   box.innerHTML = GROUPS.map(g => {
-    const rows = ITEMS.filter(i => i.group === g.id).map(it => {
+    const mine = ITEMS.filter(i => i.group === g.id);
+    if (!mine.length) return '';
+    const grid = mine.filter(i => i.grid).map(it => `<ul class="w-grid" role="list">${it.photos.map((p, i) => p.frame ? `<li><button type="button" data-open="${esc(it.id)}" data-at="${i}" aria-label="Open photo ${i + 1} of ${it.photos.length}"><img src="${esc(p.h > p.w ? p.src : p.frame)}" alt="" width="960" height="640" loading="lazy" decoding="async"></button></li>` : '').join('')}</ul>`).join('');
+    const rows = mine.filter(i => !i.grid).map(it => {
       const right = it.kind === 'link' ? 'Open' : it.kind === 'site' ? 'You’re on it' : it.status === 'ready' ? 'Preview' : STATUS[it.status] || '';
       const cls = it.status === 'ready' ? 'go' : it.status;
       const inner = `${buls(it.lines, 'w-b')}<span class="w-main"><span class="w-title">${esc(it.title)}</span><span class="w-detail">${esc(it.subject || it.detail || '')}</span></span><span class="w-when">${esc(it.when || '')}</span><span class="w-status ${cls}">${esc(right)}</span>`;
@@ -117,7 +121,7 @@ export function renderWork() {
       if (it.kind === 'soon') return `<li><div class="w-row quiet${nob}">${inner}</div></li>`;
       return `<li><button type="button" class="w-row${nob}" data-open="${esc(it.id)}">${inner}</button></li>`;
     }).join('');
-    return `<section class="w-group" id="work-${g.id}" aria-labelledby="wg-${g.id}"><h2 id="wg-${g.id}">${esc(g.title)}</h2><ul class="w-rows" role="list">${rows}</ul></section>`;
+    return `<section class="w-group" id="work-${g.id}" aria-labelledby="wg-${g.id}"><h2 id="wg-${g.id}">${esc(g.title)}</h2>${grid}<ul class="w-rows" role="list">${rows}</ul></section>`;
   }).join('');
 }
 
@@ -127,7 +131,7 @@ export function initRoute(hooks = {}) {
   let inWork = null, rideY = 0;
   // the Work page gets its own title and description, like a separate page
   const metaD = document.querySelector('meta[name="description"]'), rideTitle = document.title, rideDesc = metaD ? metaD.content : '';
-  const workDesc = 'Oscar Charmetant’s work: IB coursework, case studies, photos and things he builds, behind each stop of his train ride.';
+  const workDesc = 'Oscar Charmetant’s work: photos, his resume and things he builds.';
   const setMeta = (w) => { document.title = w ? 'Work | Oscar Charmetant' : rideTitle; if (metaD) metaD.content = w ? workDesc : rideDesc; };
   const jump = (h) => { const el = h !== 'work' && document.getElementById(h); if (el) el.scrollIntoView({ behavior: 'instant', block: 'start' }); else window.scrollTo({ top: 0, behavior: 'instant' }); };
   const apply = () => {
