@@ -97,7 +97,7 @@ def run(root, dist, fonts):
 
 ## Analysis
 - MLS media rights case study (IB Business Management, 2026, 2,000 words): should MLS take its media rights to the open market, or extend its Apple TV deal after 2029?
-- Referees’ added time exploration (IB Mathematics, 2026): does the score or the crowd size change added time? All 552 matches of the 2025–26 EFL Championship.
+- Referees’ added time exploration (IB Mathematics, 2026): does home advantage change added time? All 552 matches of the 2025–26 EFL Championship.
 
 ## Sport and photography
 - Played football every season since 2017; captained Toowong FC, then UQFC.
